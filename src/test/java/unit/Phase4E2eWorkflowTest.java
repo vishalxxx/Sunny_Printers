@@ -133,7 +133,7 @@ public class Phase4E2eWorkflowTest {
         InvoiceMaster paid = invoiceService.getInvoiceByUuid(invUuid);
         assertEquals("PAID", paid.getPaymentStatus());
         assertEquals(5000.0, paid.getPaidAmount(), 0.01);
-        assertEquals("Completed", jobService.getJobByUuid(j.getUuid()).getStatus());
+        assertEquals("Invoice Drafted", jobService.getJobByUuid(j.getUuid()).getStatus());
     }
 
     @Test
@@ -274,10 +274,11 @@ public class Phase4E2eWorkflowTest {
     }
 
     @Test
-    @DisplayName("E2E-NEG: Negative scenarios (draft without client BUG-001, void status BUG-005)")
+    @DisplayName("E2E-NEG: Negative scenarios (invalid job creation without client/title rejected)")
     void testNegativeE2eScenarios() throws Exception {
-        // Negative 1: Draft job without client (BUG-001)
-        assertThrows(IllegalStateException.class, () -> jobService.createDraftJob(),
-                "BUG-001: createDraftJob without client/title should not throw raw SQLITE_CONSTRAINT_FOREIGNKEY");
+        assertThrows(IllegalArgumentException.class, () -> jobService.createJob("", "Test", LocalDate.now()),
+                "Job creation without client must be rejected cleanly");
+        assertThrows(IllegalArgumentException.class, () -> jobService.createJob("fake-client", "", LocalDate.now()),
+                "Job creation without job name must be rejected cleanly");
     }
 }

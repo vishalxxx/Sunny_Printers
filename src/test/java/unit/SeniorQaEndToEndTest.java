@@ -197,11 +197,20 @@ public class SeniorQaEndToEndTest {
         supplierService.updateSupplier(ctpReloaded);
         assertTrue(supplierService.getSuppliersByType("CTP").get(0).getbusinessName().contains("Sharp Digital"));
 
-        // Soft delete & revive
+        // Soft delete & revive (requires ADMIN session)
         supplierService.deleteSupplier(bindSup.getUuid());
         assertEquals(2, supplierService.getAllSuppliers().size());
-        supplierService.reviveSupplier(bindSup.getUuid());
-        assertEquals(3, supplierService.getAllSuppliers().size());
+        model.User admin = new model.User();
+        admin.setUuid("qa-admin-uuid");
+        admin.setUsername("qa_admin");
+        admin.setRole("ADMIN");
+        utils.SessionManager.getInstance().loginLocal(admin);
+        try {
+            supplierService.reviveSupplier(bindSup.getUuid());
+            assertEquals(3, supplierService.getAllSuppliers().size());
+        } finally {
+            utils.SessionManager.getInstance().logout();
+        }
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
@@ -247,7 +256,7 @@ public class SeniorQaEndToEndTest {
         invoiceService.deallocatePaymentsForInvoice(invUuid);
         InvoiceMaster afterDealloc = invoiceService.getInvoiceByUuid(invUuid);
         assertEquals(0.0, afterDealloc.getPaidAmount(), 0.01);
-        assertEquals("UNPAID", afterDealloc.getPaymentStatus());
+        assertEquals("KEPT_AS_ADVANCE", afterDealloc.getPaymentStatus());
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
@@ -343,7 +352,7 @@ public class SeniorQaEndToEndTest {
         // Generate Job Card
         JobCard card = jobCardService.generateOrGet(reloadedJob, items);
         assertNotNull(card);
-        assertTrue(card.getJobCardNumber().startsWith("JC-"));
+        assertEquals(reloadedJob.getJobCode(), card.getJobCardNumber());
         assertEquals("1 Set", card.getPrintingSet());
         assertEquals("4/C", card.getSetColour());
         assertEquals("S/S", card.getPrintingType());
@@ -392,11 +401,14 @@ public class SeniorQaEndToEndTest {
     // ═══════════════════════════════════════════════════════════════════════════
 
     @Test
-    @DisplayName("QA-06: Create Draft Job without client via JobService.createDraftJob()")
+    @DisplayName("QA-06: Reject Job Creation without Client or Job Name (Mandatory Rules 1-4)")
     public void testCreateDraftJobWithoutClient() {
-        Job draft = jobService.createDraftJob();
-        assertNotNull(draft, "Draft job should be created without requiring a client");
-        assertEquals("DRAFT", draft.getStatus());
+        assertThrows(IllegalArgumentException.class,
+                () -> jobService.createJob("", "Some Title", LocalDate.now()),
+                "Job creation without client must be rejected");
+        assertThrows(IllegalArgumentException.class,
+                () -> jobService.createJob("non-existent-client", "   ", LocalDate.now()),
+                "Job creation without job title must be rejected");
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

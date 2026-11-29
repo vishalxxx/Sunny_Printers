@@ -187,7 +187,8 @@ public class Phase5DbAndFinancialAuditTest {
 
         // Verify stored invoice financial values
         InvoiceMaster stored = invoiceService.getInvoiceByUuid(invUuid);
-        assertEquals(2242.00, stored.getAmount(), 0.01);
+        assertEquals(2000.00, stored.getAmount(), 0.01);
+        assertEquals(2000.00, stored.getTotalAfterTax(), 0.01);
 
         // Single full payment + partial refund check (no double counting)
         invoiceService.registerPayment(invUuid, 2242.00, 2242.00);

@@ -75,51 +75,37 @@ public class JobRepository {
 
     /*
      * =====================================================
-     * INSERT DRAFT JOB
+     * INSERT JOB (MANDATORY CLIENT + JOB NAME)
      * =====================================================
      */
 
-    public Job insertDraftJob(Connection con) throws SQLException {
-        String uuid = JobIdentifiers.newUuidString();
-        String code;
-        boolean tempCode;
-        try {
-            AllocatedNumber allocated = UniversalNumberAllocator.getInstance().allocateJobCode(con);
-            code = allocated.value();
-            tempCode = allocated.temporary();
-        } catch (Exception e) {
-            throw new SQLException("Failed to allocate job_code", e);
-        }
-        String syncStatus = tempCode || DocumentNumbering.isTemporaryNumber(code) ? "PENDING" : "PENDING";
-        
-        String userUuid = null;
-        if (utils.SessionManager.getInstance().getCurrentUser() != null) {
-            userUuid = utils.SessionManager.getInstance().getCurrentUser().getUuid();
-        }
-
-        String sql = """
-                INSERT INTO jobs (uuid, client_uuid, job_code, status, sync_status, created_by_user_uuid, updated_by_user_uuid)
-                VALUES (?, '', ?, 'DRAFT', ?, ?, ?)
-                """;
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, uuid);
-            ps.setString(2, code);
-            ps.setString(3, syncStatus);
-            ps.setString(4, userUuid);
-            ps.setString(5, userUuid);
-            ps.executeUpdate();
-        }
-        Job job = new Job();
-        job.setUuid(uuid);
-        job.setJobCode(code);
-        job.setStatus("DRAFT");
-        job.setSyncStatus(syncStatus);
-        job.setCreatedByUserUuid(userUuid);
-        job.setUpdatedByUserUuid(userUuid);
-        return job;
-    }
-
     public Job insertJob(Connection con, Job job) throws SQLException {
+        if (job == null) {
+            throw new IllegalArgumentException("Job cannot be null");
+        }
+        String clientUuid = job.getClientUuid() != null ? job.getClientUuid().trim() : "";
+        if (clientUuid.isEmpty()) {
+            throw new IllegalArgumentException("Client is required to create a job");
+        }
+        String jobTitle = job.getJobTitle() != null ? job.getJobTitle().trim() : "";
+        if (jobTitle.isEmpty()) {
+            throw new IllegalArgumentException("Job Name is required to create a job");
+        }
+        try (PreparedStatement chk = con.prepareStatement(
+                "SELECT 1 FROM clients WHERE uuid = ? AND COALESCE(is_deleted, 0) = 0 LIMIT 1")) {
+            chk.setString(1, clientUuid);
+            try (ResultSet rs = chk.executeQuery()) {
+                if (!rs.next()) {
+                    throw new IllegalArgumentException("Client does not exist or is deleted: " + clientUuid);
+                }
+            }
+        }
+        job.setClientUuid(clientUuid);
+        job.setJobTitle(jobTitle);
+        if (job.getStatus() == null || job.getStatus().isBlank()) {
+            job.setStatus("DRAFT");
+        }
+
         String uuid = job.hasUuid() ? job.getUuid() : JobIdentifiers.newUuidString();
         String code = job.getJobCode();
         if (code == null || code.isBlank()) {
@@ -148,9 +134,9 @@ public class JobRepository {
                 """;
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, uuid);
-            ps.setString(2, job.getClientUuid() != null ? job.getClientUuid() : "");
+            ps.setString(2, clientUuid);
             ps.setString(3, code);
-            ps.setString(4, job.getJobTitle());
+            ps.setString(4, jobTitle);
             if (job.getJobDate() != null) {
                 ps.setString(5, job.getJobDate().toString());
             } else {
@@ -168,33 +154,6 @@ public class JobRepository {
         job.setUuid(uuid);
         job.setJobCode(code);
         return job;
-    }
-
-    /*
-     * =====================================================
-     * FIND LATEST DRAFT JOB (FOR RESUME)
-     * =====================================================
-     */
-
-    public Job findLatestDraftJob() {
-
-        String sql = "SELECT " + JOB_SELECT + " FROM jobs j WHERE UPPER(TRIM(j.status)) = 'DRAFT' ORDER BY j.created_at DESC LIMIT 1";
-
-        try (Connection con = DBConnection.getConnection();
-                PreparedStatement ps = con.prepareStatement(sql);
-                ResultSet rs = ps.executeQuery()) {
-
-            if (rs.next()) {
-                Job job = mapRowToJob(rs);
-                if ("DRAFT".equalsIgnoreCase(job.getStatus())) {
-                    return job;
-                }
-            }
-            return null;
-
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to fetch latest draft job", e);
-        }
     }
 
     /*

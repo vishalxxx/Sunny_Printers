@@ -274,6 +274,7 @@ public class InvoiceMasterRepository {
                     SET is_void = 1,
                         void_reason = ?,
                         void_date = ?,
+                        status = 'VOID',
                         payment_status = 'VOID',
                         updated_at = datetime('now'),
                         sync_status = 'PENDING'
@@ -474,6 +475,11 @@ public class InvoiceMasterRepository {
         inv.setLrTrackingNo(readOptionalString(rs, "lr_tracking_no"));
         inv.setRemarks(readOptionalString(rs, "remarks"));
         inv.setEwayBillNo(readOptionalString(rs, "eway_bill_no"));
+        try {
+            inv.setVoid(rs.getInt("is_void") == 1);
+            inv.setVoidReason(readOptionalString(rs, "void_reason"));
+            inv.setVoidDate(parseDate(readOptionalString(rs, "void_date")));
+        } catch (SQLException ignored) {}
         
         return inv;
     }

@@ -401,12 +401,6 @@ public class AddJobController implements utils.DirtySupport {
 		return MainController.getInstance().canDiscardChanges();
 	}
 
-	@FXML
-	private void handleSaveDraft() {
-		// Existing logic or simple toast for now
-		toast("Draft saved locally ✅");
-	}
-
 	private void updateStepUI() {
 		// Initialized if null
 		if (stepCards[1] == null) {

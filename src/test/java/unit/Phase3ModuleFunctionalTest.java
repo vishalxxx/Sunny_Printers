@@ -103,7 +103,7 @@ public class Phase3ModuleFunctionalTest {
         Job j = new Job();
         j.setUuid(UUID.randomUUID().toString());
         j.setClientUuid(clientUuid);
-        j.setJobCode("SP/JOB/26-27/" + (System.nanoTime() % 100000));
+        j.setJobCode("SP/JOB/26-27/" + UUID.randomUUID().toString().substring(0, 8));
         j.setJobTitle(title);
         j.setJobDate(LocalDate.now());
         j.setStatus(status);
@@ -143,6 +143,7 @@ public class Phase3ModuleFunctionalTest {
     @Test
     @DisplayName("TC-CLI-001..005: Clients CRUD, duplicate checks, soft delete & revive")
     void testClientsModule() throws Exception {
+        SessionManager.getInstance().logout(); // ensure non-admin active-list filtering applies
         String gstin = "27AABCU9603R1ZM";
         String phone = "9876500111";
         Client b2b = createTestClient("Alpha Print", gstin, phone);

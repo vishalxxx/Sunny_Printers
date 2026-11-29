@@ -569,13 +569,27 @@ public class InvoiceMasterService {
      * =========================================================
      */
     public void registerPayment(String invoiceUuid, double amount, double totalDue) {
+        if (invoiceUuid == null || invoiceUuid.isBlank()) {
+            throw new IllegalArgumentException("Invoice UUID is required");
+        }
+        if (amount <= 0) {
+            throw new IllegalArgumentException("Payment amount must be greater than zero");
+        }
         AtomicDB.runExclusiveVoid(con -> {
-            String status = amount >= totalDue ? "PAID" : "PARTIAL_PAID";
+            InvoiceMaster existing = repo.findByUuid(con, invoiceUuid.trim());
+            if (existing == null) {
+                throw new IllegalStateException("Invoice not found: " + invoiceUuid);
+            }
+            double existingPaid = Math.max(0.0, existing.getPaidAmount());
+            double effectiveTotal = totalDue > 0 ? totalDue : existing.getNetAmount();
+            double newPaid = existingPaid + amount;
+            double newDue = Math.max(0.0, effectiveTotal - newPaid);
+            String status = newDue <= 0.01 ? "PAID" : "PARTIAL_PAID";
             repo.updatePayment(
                     con,
-                    invoiceUuid,
-                    amount,
-                    totalDue - amount,
+                    invoiceUuid.trim(),
+                    newPaid,
+                    newDue,
                     status,
                     LocalDate.now());
         });

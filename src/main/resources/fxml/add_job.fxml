@@ -514,7 +514,6 @@
             </padding>
             <Button text="✕  Cancel Job" onAction="#handleCancel" styleClass="cancel-btn"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Button text="Save Draft" onAction="#handleSaveDraft" styleClass="draft-btn-premium"/>
             <Button fx:id="nextBtn" text="Next Step  →" onAction="#handleNextStep" styleClass="next-step-btn-premium"/>
             <Button fx:id="addJobBtn" text="Finish Job  ✓" onAction="#handleAddJobButton" styleClass="finish-btn-premium" visible="false" managed="false"/>
         </HBox>

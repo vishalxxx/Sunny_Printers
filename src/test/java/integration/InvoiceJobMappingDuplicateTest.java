@@ -62,9 +62,7 @@ public class InvoiceJobMappingDuplicateTest {
         }
         
         JobService js = new JobService();
-        Job job = js.createDraftJob();
-        js.assignClient(job, clientUuid);
-        js.updateJobDetails(job.getUuid(), "Test Duplicate Mapping Job", LocalDate.now());
+        Job job = js.createJob(clientUuid, "Test Duplicate Mapping Job", LocalDate.now());
         
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement("INSERT INTO job_items (uuid, job_uuid, description, amount, type, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, 'General', 1, datetime('now'), datetime('now'))")) {

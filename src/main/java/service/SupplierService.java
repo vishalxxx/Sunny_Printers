@@ -292,10 +292,16 @@ public class SupplierService {
 
 	public void reviveSupplier(String uuid) {
 		if (uuid == null || uuid.isBlank()) {
-			return;
+			throw new IllegalArgumentException("Supplier UUID is required");
 		}
 		User current = SessionManager.getInstance().getCurrentUser();
-		boolean isAdmin = current != null && current.getRole() != null && "ADMIN".equalsIgnoreCase(current.getRole());
+		if (current == null) {
+			throw new SecurityException("Authentication required to revive supplier");
+		}
+		boolean isAdmin = current.getRole() != null && "ADMIN".equalsIgnoreCase(current.getRole().trim());
+		if (!isAdmin) {
+			throw new SecurityException("Only ADMIN users can revive a deleted supplier");
+		}
 		if (isAdmin) {
 			try {
 				utils.AtomicDB.runVoid(conn -> {
@@ -355,10 +361,12 @@ public class SupplierService {
 		if (mobile == null || mobile.trim().isBlank()) {
 			return false;
 		}
-		String sql = "SELECT 1 FROM suppliers WHERE mobile = ? AND uuid <> ? AND IFNULL(is_deleted,0)=0 LIMIT 1";
+		String clean = mobile.trim();
+		String sql = "SELECT 1 FROM suppliers WHERE (mobile = ? OR phone = ?) AND uuid <> ? AND IFNULL(is_deleted,0)=0 LIMIT 1";
 		try (Connection conn = DBConnection.getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
-			stmt.setString(1, mobile.trim());
-			stmt.setString(2, excludeUuid != null ? excludeUuid.trim() : "");
+			stmt.setString(1, clean);
+			stmt.setString(2, clean);
+			stmt.setString(3, excludeUuid != null ? excludeUuid.trim() : "");
 			try (ResultSet rs = stmt.executeQuery()) {
 				return rs.next();
 			}

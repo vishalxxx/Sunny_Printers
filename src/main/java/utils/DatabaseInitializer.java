@@ -84,14 +84,6 @@ public class DatabaseInitializer {
                     );
                     """.formatted(SYNC_COLUMNS));
             try {
-                if (!columnExists(conn, "job_items", "include_in_invoice")) {
-                    stmt.execute("ALTER TABLE job_items ADD COLUMN include_in_invoice INTEGER DEFAULT 1;");
-                    System.out.println("✔ Migration: Added include_in_invoice column to job_items table.");
-                }
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-            try {
                 if (!columnExists(conn, "suppliers", "supplier_code")) {
                     stmt.execute("ALTER TABLE suppliers ADD COLUMN supplier_code TEXT DEFAULT '';");
                     System.out.println("✔ Migration: Added supplier_code column to suppliers table.");
@@ -569,6 +561,10 @@ public class DatabaseInitializer {
             }
 
             stmt.execute(JOB_ITEMS_DDL);
+            if (!columnExists(conn, "job_items", "include_in_invoice")) {
+                stmt.execute("ALTER TABLE job_items ADD COLUMN include_in_invoice INTEGER DEFAULT 1;");
+                System.out.println("✔ Migration: Added include_in_invoice column to job_items table.");
+            }
 
             // ================== PRINTING ITEMS TABLE ==================
             stmt.execute("""
@@ -577,6 +573,7 @@ public class DatabaseInitializer {
                             job_item_uuid TEXT NOT NULL UNIQUE,
                             qty INTEGER DEFAULT 0,
                             units TEXT,
+                            size TEXT,
                             sets TEXT,
                             color TEXT,
                             side TEXT,
@@ -587,6 +584,11 @@ public class DatabaseInitializer {
                             FOREIGN KEY (job_item_uuid) REFERENCES job_items(uuid) ON DELETE CASCADE
                         );
                     """.formatted(SYNC_COLUMNS));
+            if (!columnExists(conn, "printing_items", "size")) {
+                stmt.execute("ALTER TABLE printing_items ADD COLUMN size TEXT;");
+                System.out.println("✔ Migration: Added size column to printing_items table.");
+            }
+            repository.JobCardRepository.ensureSchema(conn);
 
             // ================== PAPER ITEMS TABLE ==================
             stmt.execute("""
@@ -616,6 +618,7 @@ public class DatabaseInitializer {
                             job_item_uuid TEXT NOT NULL UNIQUE,
                             process TEXT,
                             qty INTEGER DEFAULT 0,
+                            units TEXT,
                             rate REAL DEFAULT 0,
                             notes TEXT,
                             amount REAL DEFAULT 0,
@@ -623,6 +626,10 @@ public class DatabaseInitializer {
                             FOREIGN KEY (job_item_uuid) REFERENCES job_items(uuid) ON DELETE CASCADE
                         );
                     """.formatted(SYNC_COLUMNS));
+            if (!columnExists(conn, "binding_items", "units")) {
+                stmt.execute("ALTER TABLE binding_items ADD COLUMN units TEXT;");
+                System.out.println("✔ Migration: Added units column to binding_items table.");
+            }
 
             // ================== LAMINATION ITEMS TABLE ==================
             stmt.execute("""
@@ -2412,6 +2419,7 @@ public class DatabaseInitializer {
                     job_item_uuid TEXT NOT NULL UNIQUE,
                     qty INTEGER DEFAULT 0,
                     units TEXT,
+                    size TEXT,
                     sets TEXT,
                     color TEXT,
                     side TEXT,
@@ -2430,8 +2438,8 @@ public class DatabaseInitializer {
                 );
                 """,
                 buildJobItemDetailInsertSql("printing_items",
-                        "qty, units, sets, color, side, with_ctp, notes, amount",
-                        "qty, units, sets, color, side, with_ctp, notes, amount",
+                        "qty, units, size, sets, color, side, with_ctp, notes, amount",
+                        "qty, units, " + (columnExists(conn, "printing_items", "size") ? "size" : "NULL") + ", sets, color, side, with_ctp, notes, amount",
                         jobItemUuidExpr));
 
         migrateJobItemDetailTable(conn, stmt, "paper_items", """
@@ -2468,6 +2476,7 @@ public class DatabaseInitializer {
                     job_item_uuid TEXT NOT NULL UNIQUE,
                     process TEXT,
                     qty INTEGER DEFAULT 0,
+                    units TEXT,
                     rate REAL DEFAULT 0,
                     notes TEXT,
                     amount REAL DEFAULT 0,
@@ -2483,8 +2492,8 @@ public class DatabaseInitializer {
                 );
                 """,
                 buildJobItemDetailInsertSql("binding_items",
-                        "process, qty, rate, notes, amount",
-                        "process, qty, rate, notes, amount",
+                        "process, qty, units, rate, notes, amount",
+                        "process, qty, " + (columnExists(conn, "binding_items", "units") ? "units" : "NULL") + ", rate, notes, amount",
                         jobItemUuidExpr));
 
         migrateJobItemDetailTable(conn, stmt, "lamination_items", """
