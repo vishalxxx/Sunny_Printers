@@ -1,0 +1,191 @@
+/* ═══════════════════════════════════════════════════════════════════
+   job_card.css  –  Professional Job Card screen styling
+   Matches the existing "Taste Design" theme palette & conventions.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── Root ─────────────────────────────────────────────────────────── */
+.jc-root {
+    -fx-background-color: #F5F3EF;
+}
+
+/* ── Toolbar ─────────────────────────────────────────────────────── */
+.jc-toolbar {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E8E5E0;
+    -fx-border-width: 0 0 1 0;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.06), 4, 0, 0, 2);
+}
+
+.jc-card-number {
+    -fx-font-family: 'Inter', 'Segoe UI', sans-serif;
+    -fx-font-size: 13px;
+    -fx-font-weight: 700;
+    -fx-text-fill: #3E312D;
+}
+
+.jc-toolbar-subtitle {
+    -fx-font-size: 11px;
+    -fx-text-fill: #9A8F87;
+}
+
+/* ── Scroll ───────────────────────────────────────────────────────── */
+.jc-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+}
+.jc-scroll > .viewport {
+    -fx-background-color: #F5F3EF;
+}
+
+/* ── Content ──────────────────────────────────────────────────────── */
+.jc-content {
+    -fx-background-color: transparent;
+}
+
+/* ── Section Card ─────────────────────────────────────────────────── */
+.jc-section {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 8;
+    -fx-border-color: #E8E5E0;
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.04), 4, 0, 0, 1);
+}
+
+.jc-section-title {
+    -fx-font-family: 'Inter', 'Segoe UI', sans-serif;
+    -fx-font-size: 10px;
+    -fx-font-weight: 700;
+    -fx-text-fill: #FFFFFF;
+    -fx-background-color: #3E312D;
+    -fx-background-radius: 7 7 0 0;
+    -fx-padding: 6 10;
+    -fx-letter-spacing: 0.08em;
+}
+
+/* ── Grid ─────────────────────────────────────────────────────────── */
+.jc-grid {
+    -fx-background-color: transparent;
+}
+
+/* ── Labels ───────────────────────────────────────────────────────── */
+.jc-label {
+    -fx-font-family: 'Inter', 'Segoe UI', sans-serif;
+    -fx-font-size: 11px;
+    -fx-font-weight: 600;
+    -fx-text-fill: #6B5E57;
+}
+
+.jc-readonly {
+    -fx-font-family: 'Inter', 'Segoe UI', sans-serif;
+    -fx-font-size: 11px;
+    -fx-text-fill: #3E312D;
+    -fx-font-weight: 500;
+    -fx-background-color: #F9F7F4;
+    -fx-background-radius: 4;
+    -fx-padding: 4 8;
+    -fx-border-color: #E0DDD8;
+    -fx-border-radius: 4;
+    -fx-border-width: 1;
+    -fx-min-height: 28;
+}
+
+/* ── Editable fields ──────────────────────────────────────────────── */
+.jc-field {
+    -fx-font-family: 'Inter', 'Segoe UI', sans-serif;
+    -fx-font-size: 11px;
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 4;
+    -fx-border-color: #D6D1CB;
+    -fx-border-radius: 4;
+    -fx-border-width: 1;
+    -fx-padding: 4 8;
+    -fx-text-fill: #3E312D;
+    -fx-pref-height: 30;
+}
+.jc-field:focused {
+    -fx-border-color: #CD7B4E;
+    -fx-effect: dropshadow(three-pass-box, rgba(205,123,78,0.15), 4, 0, 0, 0);
+}
+
+.jc-textarea {
+    -fx-font-family: 'Inter', 'Segoe UI', sans-serif;
+    -fx-font-size: 11px;
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 4;
+    -fx-border-color: #D6D1CB;
+    -fx-border-radius: 4;
+    -fx-border-width: 1;
+    -fx-padding: 4 8;
+    -fx-text-fill: #3E312D;
+}
+.jc-textarea:focused {
+    -fx-border-color: #CD7B4E;
+}
+.jc-textarea > .scroll-pane > .viewport > .content {
+    -fx-background-color: #FFFFFF;
+}
+
+/* ── ComboBox ─────────────────────────────────────────────────────── */
+.jc-combo {
+    -fx-font-size: 11px;
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #D6D1CB;
+    -fx-border-radius: 4;
+    -fx-pref-width: 160;
+    -fx-pref-height: 30;
+}
+.jc-combo:focused {
+    -fx-border-color: #CD7B4E;
+}
+
+/* ── Buttons ──────────────────────────────────────────────────────── */
+.jc-btn-primary {
+    -fx-background-color: #CD7B4E;
+    -fx-text-fill: white;
+    -fx-font-weight: 700;
+    -fx-font-size: 12px;
+    -fx-background-radius: 6;
+    -fx-padding: 7 18;
+    -fx-cursor: hand;
+    -fx-border-width: 0;
+}
+.jc-btn-primary:hover {
+    -fx-background-color: #B8693F;
+}
+
+.jc-btn-secondary {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #3E312D;
+    -fx-font-weight: 600;
+    -fx-font-size: 12px;
+    -fx-background-radius: 6;
+    -fx-border-color: #D6D1CB;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-padding: 7 14;
+    -fx-cursor: hand;
+}
+.jc-btn-secondary:hover {
+    -fx-background-color: #F9F7F4;
+    -fx-border-color: #B8ADA6;
+}
+
+.jc-btn-lang {
+    -fx-background-color: #F5F3EF;
+    -fx-text-fill: #3E312D;
+    -fx-font-weight: 700;
+    -fx-font-size: 12px;
+    -fx-background-radius: 6;
+    -fx-border-color: #CD7B4E;
+    -fx-border-radius: 6;
+    -fx-border-width: 1.5;
+    -fx-padding: 6 14;
+    -fx-cursor: hand;
+}
+.jc-btn-lang:selected {
+    -fx-background-color: #00897B;
+    -fx-text-fill: white;
+    -fx-border-color: #00897B;
+}

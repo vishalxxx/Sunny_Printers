@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.geometry.*?>
+
+<VBox xmlns="http://javafx.com/javafx/23"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="controller.ViewJobCardsController"
+      fx:id="mainVBox"
+      styleClass="view-jobs-root, ui-compact, app-page-shell"
+      stylesheets="@../css/theme.css, @../css/add_job.css, @../css/view_job.css"
+      spacing="0"
+      alignment="TOP_LEFT"
+      focusTraversable="true">
+
+    <!-- Breadcrumbs -->
+    <HBox fx:id="breadcrumbContainer" styleClass="breadcrumb-container" alignment="CENTER_LEFT" spacing="8" />
+
+    <!-- TOOLBAR: SEARCH & FILTERS -->
+    <VBox styleClass="header-bar" spacing="10">
+        <padding><Insets top="12" right="14" bottom="12" left="14" /></padding>
+
+        <HBox fx:id="searchContainer" styleClass="taste-field" alignment="CENTER_LEFT" spacing="8" maxWidth="Infinity">
+            <Region styleClass="search-icon" />
+            <TextField fx:id="searchField" promptText="Search by Job Number, Job Card No, Job Name, Client..."
+                       styleClass="text-field" HBox.hgrow="ALWAYS" style="-fx-background-color: transparent;"/>
+        </HBox>
+
+        <HBox spacing="12" alignment="CENTER_LEFT">
+            <ComboBox fx:id="clientComboBox" promptText="Select Client" styleClass="taste-combo" prefWidth="320" editable="false" />
+            <ComboBox fx:id="statusFilterComboBox" promptText="All Status" styleClass="taste-combo" prefWidth="180" />
+            <DatePicker fx:id="fromDatePicker" promptText="From Date" styleClass="taste-datepicker" prefWidth="160"/>
+            <DatePicker fx:id="toDatePicker" promptText="To Date" styleClass="taste-datepicker" prefWidth="160"/>
+            <Button styleClass="view-clear-btn" onAction="#clearFilters" mnemonicParsing="false">
+                <tooltip><Tooltip text="Clear Filters"/></tooltip>
+                <graphic>
+                    <Region styleClass="filter-icon" />
+                </graphic>
+            </Button>
+            <Region HBox.hgrow="ALWAYS" />
+            <Button fx:id="printSelectedBtn" text="Print Selected (0)" disable="true" minWidth="-Infinity"
+                    onAction="#handlePrintSelected"
+                    style="-fx-background-color: #3E312D; -fx-text-fill: white; -fx-font-weight: 700; -fx-background-radius: 6; -fx-padding: 7 14; -fx-cursor: hand;" />
+            <ToggleButton fx:id="langToggleBtn" text="Language: हिन्दी" selected="true" minWidth="-Infinity"
+                          onAction="#handleLanguageToggle"
+                          style="-fx-background-color: #00897B; -fx-text-fill: white; -fx-font-weight: 700; -fx-background-radius: 6; -fx-padding: 7 14; -fx-cursor: hand;" />
+        </HBox>
+    </VBox>
+
+    <Region prefHeight="8" />
+
+    <!-- TABLE -->
+    <StackPane VBox.vgrow="ALWAYS" style="-fx-background-color: white; -fx-background-radius: 12; -fx-border-color: #EEECE8; -fx-border-radius: 12;">
+        <TableView fx:id="jobCardsTable" styleClass="jobs-table-premium" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="selectCol" text="" minWidth="44" prefWidth="44" resizable="false" sortable="false" />
+                <TableColumn fx:id="cardNoCol" text="Job Card No" minWidth="130" prefWidth="145" />
+                <TableColumn fx:id="jobDetailsCol" text="Job &amp; Client Details" minWidth="230" prefWidth="280" />
+                <TableColumn fx:id="dateCol" text="Job Date" minWidth="100" prefWidth="115" />
+                <TableColumn fx:id="statusCol" text="Status" minWidth="130" prefWidth="150" />
+                <TableColumn fx:id="finishingCol" text="Finishing Progress" minWidth="180" prefWidth="210" />
+                <TableColumn fx:id="actionsCol" text="Actions" minWidth="150" prefWidth="170" />
+            </columns>
+            <placeholder>
+                <VBox alignment="CENTER" spacing="8">
+                    <Label text="No job cards found matching your filters." styleClass="jobs-table-empty-hint" />
+                </VBox>
+            </placeholder>
+        </TableView>
+    </StackPane>
+
+    <!-- FOOTER & PAGINATION -->
+    <HBox styleClass="footer-section" alignment="CENTER_LEFT" spacing="10">
+        <padding><Insets top="6" left="16" right="16" bottom="6"/></padding>
+        <Label fx:id="paginationInfoLabel" text="Showing 0 to 0 of 0 job cards" styleClass="pagination-info" />
+        <Region HBox.hgrow="ALWAYS" />
+        <HBox spacing="16" alignment="CENTER_RIGHT" styleClass="pagination-cluster">
+            <HBox fx:id="paginationButtonContainer" spacing="8" alignment="CENTER_RIGHT" />
+        </HBox>
+    </HBox>
+</VBox>

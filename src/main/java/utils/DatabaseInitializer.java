@@ -37,7 +37,11 @@ public class DatabaseInitializer {
      */
     public static void initialize() throws Exception {
 
-        Files.createDirectories(Path.of("database"));
+        // Parent directory creation is handled by DBConnection.ensureDatabaseParentDirectory()
+        // before this method is called. Do NOT create a relative "database/" directory here —
+        // that path resolves to the Eclipse project root in dev but to C:\Program Files\ in
+        // the installed MSI (where normal users have no write access).
+
 
         // Open a direct JDBC connection here to avoid calling
         // DBConnection.getConnection()
@@ -127,8 +131,8 @@ public class DatabaseInitializer {
 
             stmt.execute(JOBS_DDL);
 
-            // ================== CREATE DUMMY BILLING TABLE FOR COMPATIBILITY ==================
-            stmt.execute("CREATE TABLE IF NOT EXISTS billing (uuid TEXT PRIMARY KEY);");
+            // Drop legacy billing table if it exists
+            stmt.execute("DROP TABLE IF EXISTS billing;");
 
             stmt.execute(PAYMENTS_DDL);
             stmt.execute(PAYMENT_ALLOCATIONS_DDL);
@@ -279,18 +283,20 @@ public class DatabaseInitializer {
             }
 
             // ================== INVOICE_MASTER TABLE MIGRATIONS ==================
-            try {
-                stmt.execute(
-                        "ALTER TABLE invoice_master ADD COLUMN parent_invoice_id INTEGER REFERENCES invoice_master(id);");
-                System.out.println("✔ Migration: Added parent_invoice_id to invoice_master");
-            } catch (Exception e) {
-                // Ignore if exists
-            }
+            if (columnExists(conn, "invoice_master", "id")) {
+                try {
+                    stmt.execute(
+                            "ALTER TABLE invoice_master ADD COLUMN parent_invoice_id INTEGER REFERENCES invoice_master(id);");
+                    System.out.println("✔ Migration: Added parent_invoice_id to invoice_master");
+                } catch (Exception e) {
+                    // Ignore if exists
+                }
 
-            try {
-                stmt.execute(
-                        "ALTER TABLE invoice_master ADD COLUMN replaced_by_invoice_id INTEGER REFERENCES invoice_master(id);");
-            } catch (Exception e) {
+                try {
+                    stmt.execute(
+                            "ALTER TABLE invoice_master ADD COLUMN replaced_by_invoice_id INTEGER REFERENCES invoice_master(id);");
+                } catch (Exception e) {
+                }
             }
 
             try {
@@ -555,6 +561,10 @@ public class DatabaseInitializer {
             }
 
             stmt.execute(JOB_ITEMS_DDL);
+            if (!columnExists(conn, "job_items", "include_in_invoice")) {
+                stmt.execute("ALTER TABLE job_items ADD COLUMN include_in_invoice INTEGER DEFAULT 1;");
+                System.out.println("✔ Migration: Added include_in_invoice column to job_items table.");
+            }
 
             // ================== PRINTING ITEMS TABLE ==================
             stmt.execute("""
@@ -563,6 +573,7 @@ public class DatabaseInitializer {
                             job_item_uuid TEXT NOT NULL UNIQUE,
                             qty INTEGER DEFAULT 0,
                             units TEXT,
+                            size TEXT,
                             sets TEXT,
                             color TEXT,
                             side TEXT,
@@ -573,6 +584,11 @@ public class DatabaseInitializer {
                             FOREIGN KEY (job_item_uuid) REFERENCES job_items(uuid) ON DELETE CASCADE
                         );
                     """.formatted(SYNC_COLUMNS));
+            if (!columnExists(conn, "printing_items", "size")) {
+                stmt.execute("ALTER TABLE printing_items ADD COLUMN size TEXT;");
+                System.out.println("✔ Migration: Added size column to printing_items table.");
+            }
+            repository.JobCardRepository.ensureSchema(conn);
 
             // ================== PAPER ITEMS TABLE ==================
             stmt.execute("""
@@ -602,6 +618,7 @@ public class DatabaseInitializer {
                             job_item_uuid TEXT NOT NULL UNIQUE,
                             process TEXT,
                             qty INTEGER DEFAULT 0,
+                            units TEXT,
                             rate REAL DEFAULT 0,
                             notes TEXT,
                             amount REAL DEFAULT 0,
@@ -609,6 +626,10 @@ public class DatabaseInitializer {
                             FOREIGN KEY (job_item_uuid) REFERENCES job_items(uuid) ON DELETE CASCADE
                         );
                     """.formatted(SYNC_COLUMNS));
+            if (!columnExists(conn, "binding_items", "units")) {
+                stmt.execute("ALTER TABLE binding_items ADD COLUMN units TEXT;");
+                System.out.println("✔ Migration: Added units column to binding_items table.");
+            }
 
             // ================== LAMINATION ITEMS TABLE ==================
             stmt.execute("""
@@ -726,16 +747,8 @@ public class DatabaseInitializer {
                         %s
                     );
                     """.formatted(SYNC_COLUMNS));
-            try {
-                stmt.execute(
-                        """
-                                INSERT INTO bank_details (uuid, bank_name, account_holder_name, account_no, branch_ifsc, is_default, is_active)
-                                SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || substr('89ab', abs(random()) % 4 + 1, 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))),
-                                       'INDIAN OVERSEAS BANK', 'SUNNY PRINTER', '15980200000000780', 'PITAMPURA & IOBA0001598', 1, 1
-                                WHERE NOT EXISTS (SELECT 1 FROM bank_details)
-                                """);
-            } catch (Exception e) {
-            }
+            // No seeding for bank_details by default
+
 
             // ================== COMPANY DETAILS (MULTI-COMPANY) ==================
             migrateTableToUuidPrimaryKey(conn, "company_details", """
@@ -770,19 +783,8 @@ public class DatabaseInitializer {
                         %s
                     );
                     """.formatted(SYNC_COLUMNS));
-            try {
-                String trade = utils.CompanyProfile.getName().replace("'", "''");
-                String addr = utils.CompanyProfile.getAddress().replace("'", "''");
-                String phone = utils.CompanyProfile.getPhone().replace("'", "''");
-                String email = utils.CompanyProfile.getEmail().replace("'", "''");
-                String gst = utils.CompanyProfile.getGst().replace("'", "''");
-                stmt.execute(
-                        "INSERT INTO company_details (uuid,trade_name,address,phone,alt_phone,email,gstin,state,is_default,is_active) "
-                                + "SELECT '" + java.util.UUID.randomUUID().toString() + "','" + trade + "','" + addr
-                                + "','" + phone + "','','" + email + "','" + gst
-                                + "','',1,1 WHERE NOT EXISTS (SELECT 1 FROM company_details)");
-            } catch (Exception e) {
-            }
+            // No seeding for company_details by default
+
 
             stmt.execute("""
                     CREATE TABLE IF NOT EXISTS supabase_settings (
@@ -1045,8 +1047,7 @@ public class DatabaseInitializer {
         String[] sqls = {
                 "UPDATE jobs SET client_id = NULL WHERE client_id IS NOT NULL",
                 "UPDATE invoice_master SET client_id = NULL WHERE client_id IS NOT NULL",
-                "UPDATE payments SET client_id = NULL WHERE client_id IS NOT NULL",
-                "UPDATE billing SET client_id = NULL WHERE client_id IS NOT NULL"
+                "UPDATE payments SET client_id = NULL WHERE client_id IS NOT NULL"
         };
         for (String sql : sqls) {
             try {
@@ -1282,6 +1283,7 @@ public class DatabaseInitializer {
                 description TEXT,
                 amount REAL DEFAULT 0,
                 sort_order INTEGER DEFAULT 0,
+                include_in_invoice INTEGER DEFAULT 1,
                 sync_status TEXT DEFAULT 'PENDING',
                 sync_version INTEGER DEFAULT 1,
                 is_deleted INTEGER DEFAULT 0,
@@ -1752,7 +1754,6 @@ public class DatabaseInitializer {
             remapChildClientIdToUuid(stmt, "jobs");
             remapChildClientIdToUuid(stmt, "invoice_master");
             remapChildClientIdToUuid(stmt, "payments");
-            remapChildClientIdToUuid(stmt, "billing");
             stmt.execute("""
                     CREATE TABLE clients_uuid_pk (
                         uuid TEXT PRIMARY KEY NOT NULL,
@@ -2418,6 +2419,7 @@ public class DatabaseInitializer {
                     job_item_uuid TEXT NOT NULL UNIQUE,
                     qty INTEGER DEFAULT 0,
                     units TEXT,
+                    size TEXT,
                     sets TEXT,
                     color TEXT,
                     side TEXT,
@@ -2436,8 +2438,8 @@ public class DatabaseInitializer {
                 );
                 """,
                 buildJobItemDetailInsertSql("printing_items",
-                        "qty, units, sets, color, side, with_ctp, notes, amount",
-                        "qty, units, sets, color, side, with_ctp, notes, amount",
+                        "qty, units, size, sets, color, side, with_ctp, notes, amount",
+                        "qty, units, " + (columnExists(conn, "printing_items", "size") ? "size" : "NULL") + ", sets, color, side, with_ctp, notes, amount",
                         jobItemUuidExpr));
 
         migrateJobItemDetailTable(conn, stmt, "paper_items", """
@@ -2474,6 +2476,7 @@ public class DatabaseInitializer {
                     job_item_uuid TEXT NOT NULL UNIQUE,
                     process TEXT,
                     qty INTEGER DEFAULT 0,
+                    units TEXT,
                     rate REAL DEFAULT 0,
                     notes TEXT,
                     amount REAL DEFAULT 0,
@@ -2489,8 +2492,8 @@ public class DatabaseInitializer {
                 );
                 """,
                 buildJobItemDetailInsertSql("binding_items",
-                        "process, qty, rate, notes, amount",
-                        "process, qty, rate, notes, amount",
+                        "process, qty, units, rate, notes, amount",
+                        "process, qty, " + (columnExists(conn, "binding_items", "units") ? "units" : "NULL") + ", rate, notes, amount",
                         jobItemUuidExpr));
 
         migrateJobItemDetailTable(conn, stmt, "lamination_items", """
@@ -2620,6 +2623,7 @@ public class DatabaseInitializer {
                         description TEXT,
                         amount REAL DEFAULT 0,
                         sort_order INTEGER DEFAULT 0,
+                        include_in_invoice INTEGER DEFAULT 1,
                         sync_status TEXT DEFAULT 'PENDING',
                         sync_version INTEGER DEFAULT 1,
                         is_deleted INTEGER DEFAULT 0,
@@ -2805,20 +2809,8 @@ public class DatabaseInitializer {
         stmt.execute(PAYMENT_DETAILS_DDL);
         stmt.execute(JOB_CANCELLATION_AUDIT_DDL);
 
-        stmt.execute("""
-                    CREATE TABLE IF NOT EXISTS invoice_history (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        invoice_no TEXT,
-                        client_id TEXT,
-                        client_name TEXT,
-                        invoice_date TEXT,
-                        amount REAL,
-                        type TEXT,
-                        status TEXT,
-                        file_path TEXT,
-                        created_at TEXT DEFAULT (datetime('now'))
-                    )
-                """);
+        stmt.execute("DROP TABLE IF EXISTS invoice_history;");
+        stmt.execute("DROP TABLE IF EXISTS user_profiles;");
 
         migrateInvoiceMasterToCanonicalIfNeeded(conn, stmt);
         migratePaymentAllocationsToCanonicalIfNeeded(conn, stmt);
@@ -2835,6 +2827,8 @@ public class DatabaseInitializer {
         ensureChildTableSyncColumns(conn, stmt, "company_details");
         ensureChildTableSyncColumns(conn, stmt, "number_sequences");
         ensurePaymentDetailsHaveUuid(conn, stmt);
+
+
 
         ensureInvoiceMasterColumnDefaults(conn, stmt);
         ensureInvoicePaymentIndexes(stmt);
@@ -2858,6 +2852,8 @@ public class DatabaseInitializer {
             System.err.println("Migration: payment_details uuid backfill failed: " + e.getMessage());
         }
     }
+
+
 
     private static void ensureChildTableSyncColumns(Connection conn, Statement stmt, String table)
             throws Exception {
@@ -3663,7 +3659,7 @@ public class DatabaseInitializer {
     }
 
     private static void migrateBillingToCanonicalIfNeeded(Connection conn, Statement stmt) throws Exception {
-        stmt.execute("CREATE TABLE IF NOT EXISTS billing (uuid TEXT PRIMARY KEY)");
+        stmt.execute("DROP TABLE IF EXISTS billing");
         stmt.execute("DROP TABLE IF EXISTS billing_old");
     }
 
@@ -3724,7 +3720,7 @@ public class DatabaseInitializer {
     private static void assertNoLegacyIntegerIdColumns(Connection conn) throws Exception {
         String[] tables = {
                 "clients", "jobs", "job_items", "invoice_master", "invoice_adjustments", "invoice_job_mapping",
-                "payments", "payment_allocations", "payment_details", "billing", "suppliers",
+                "payments", "payment_allocations", "payment_details", "suppliers",
                 "printing_items", "paper_items", "binding_items", "lamination_items", "ctp_items"
         };
         for (String table : tables) {

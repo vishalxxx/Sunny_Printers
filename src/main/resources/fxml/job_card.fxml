@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.geometry.*?>
+<?import javafx.scene.text.*?>
+
+<VBox xmlns="http://javafx.com/javafx/23"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="controller.JobCardController"
+      fx:id="rootVBox"
+      styleClass="jc-root"
+      stylesheets="@../css/theme.css, @../css/job_card.css"
+      spacing="0">
+
+    <!-- ════════════════════════ TOOLBAR ════════════════════════ -->
+    <HBox styleClass="jc-toolbar" alignment="CENTER_LEFT" spacing="10">
+        <padding><Insets top="10" right="14" bottom="10" left="14"/></padding>
+
+        <Button fx:id="backBtn" text="← Back" onAction="#handleBack" styleClass="jc-btn-secondary"/>
+
+        <VBox spacing="1">
+            <Label fx:id="cardNumberLabel" text="JOB CARD" styleClass="jc-card-number"/>
+            <Label fx:id="jobTitleLabel"   text=""         styleClass="jc-toolbar-subtitle"/>
+        </VBox>
+
+        <Region HBox.hgrow="ALWAYS"/>
+
+        <!-- Language Toggle: Hindi / English -->
+        <ToggleButton fx:id="langToggleBtn" text="हिन्दी" selected="true"
+                      onAction="#handleLanguageToggle" styleClass="jc-btn-lang"/>
+
+        <Button fx:id="saveBtn"      text="💾 Save"         onAction="#handleSave"        styleClass="jc-btn-primary"/>
+        <Button fx:id="printBtn"     text="🖨️ Print"        onAction="#handlePrint"       styleClass="jc-btn-secondary"/>
+        <Button fx:id="pdfBtn"       text="📄 Download PDF" onAction="#handleDownloadPdf" styleClass="jc-btn-secondary"/>
+        <Button fx:id="reprintBtn"   text="🔁 Reprint"      onAction="#handleReprint"     styleClass="jc-btn-secondary"/>
+    </HBox>
+
+    <!-- ════════════════════════ SCROLL CONTENT ════════════════════════ -->
+    <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="jc-scroll">
+
+        <VBox spacing="12" styleClass="jc-content">
+            <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
+
+            <!-- ── A. CLIENT & JOB INFORMATION (READ-ONLY) ── -->
+            <VBox styleClass="jc-section">
+                <Label fx:id="secClientTitle" text="CLIENT &amp; JOB INFORMATION" styleClass="jc-section-title"/>
+                <GridPane styleClass="jc-grid" hgap="8" vgap="6">
+                    <padding><Insets top="8" right="10" bottom="8" left="10"/></padding>
+                    <columnConstraints>
+                        <ColumnConstraints prefWidth="140" minWidth="100"/>
+                        <ColumnConstraints hgrow="ALWAYS" fillWidth="true"/>
+                        <ColumnConstraints prefWidth="140" minWidth="100"/>
+                        <ColumnConstraints hgrow="ALWAYS" fillWidth="true"/>
+                    </columnConstraints>
+
+                    <Label fx:id="lblClientName" text="Client Name:"   styleClass="jc-label"       GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                    <Label fx:id="clientNameField" text="" styleClass="jc-readonly" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                    <Label fx:id="lblJobNumber" text="Job Number:"    styleClass="jc-label"       GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+                    <Label fx:id="jobNumberField" text="" styleClass="jc-readonly"  GridPane.rowIndex="0" GridPane.columnIndex="3"/>
+
+                    <Label fx:id="lblJobName" text="Job Name / Title:" styleClass="jc-label"    GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                    <Label fx:id="jobNameField" text=""   styleClass="jc-readonly" GridPane.rowIndex="1" GridPane.columnIndex="1" GridPane.columnSpan="3"/>
+
+                    <Label fx:id="lblJobDate" text="Job Date:"      styleClass="jc-label"       GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                    <Label fx:id="jobDateField" text=""   styleClass="jc-readonly"  GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                    <Label fx:id="lblDeliveryDate" text="Delivery Date:" styleClass="jc-label"       GridPane.rowIndex="2" GridPane.columnIndex="2"/>
+                    <Label fx:id="deliveryDateField" text="" styleClass="jc-readonly" GridPane.rowIndex="2" GridPane.columnIndex="3"/>
+                </GridPane>
+            </VBox>
+
+            <!-- ── C. PRINTING SPECIFICATIONS ── -->
+            <VBox styleClass="jc-section">
+                <Label fx:id="secPrintingTitle" text="PRINTING SPECIFICATIONS" styleClass="jc-section-title"/>
+                <GridPane styleClass="jc-grid" hgap="8" vgap="6">
+                    <padding><Insets top="8" right="10" bottom="8" left="10"/></padding>
+                    <columnConstraints>
+                        <ColumnConstraints prefWidth="140" minWidth="100"/>
+                        <ColumnConstraints hgrow="ALWAYS" fillWidth="true"/>
+                        <ColumnConstraints prefWidth="140" minWidth="100"/>
+                        <ColumnConstraints hgrow="ALWAYS" fillWidth="true"/>
+                    </columnConstraints>
+
+                    <Label fx:id="lblPrintSize" text="Printing Size:" styleClass="jc-label"       GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                    <Label fx:id="printSizeField" text="" styleClass="jc-readonly" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                    <Label fx:id="lblPrintColour" text="Printing Colour:" styleClass="jc-label"     GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+                    <Label fx:id="printColourField" text="" styleClass="jc-readonly" GridPane.rowIndex="0" GridPane.columnIndex="3"/>
+
+                    <Label fx:id="lblSheetQty" text="Printing Quantity:" styleClass="jc-label"      GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                    <Label fx:id="sheetQtyField" text="" styleClass="jc-readonly" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                    <Label fx:id="lblPrintingType" text="Printing Type:" styleClass="jc-label"       GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+                    <TextField fx:id="printingTypeField" promptText="e.g. S/S, D/S" styleClass="jc-field"
+                               GridPane.rowIndex="1" GridPane.columnIndex="3"/>
+
+                    <Label fx:id="lblPrintingSet" text="Printing Set:" styleClass="jc-label"        GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                    <TextField fx:id="printingSetField" promptText="" styleClass="jc-field"
+                               GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                    <Label fx:id="lblSetColour" text="Set Colour:" styleClass="jc-label"          GridPane.rowIndex="2" GridPane.columnIndex="2"/>
+                    <TextField fx:id="setColourField" promptText="" styleClass="jc-field"
+                               GridPane.rowIndex="2" GridPane.columnIndex="3"/>
+
+                    <Label fx:id="lblPsPlate" text="P.S. Plate:" styleClass="jc-label"          GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                    <TextField fx:id="psPlateField" promptText="" styleClass="jc-field"
+                               GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                    <Label fx:id="lblCtpPlates" text="CTP Plates:" styleClass="jc-label"          GridPane.rowIndex="3" GridPane.columnIndex="2"/>
+                    <TextField fx:id="ctpPlatesField" promptText="" styleClass="jc-field"
+                               GridPane.rowIndex="3" GridPane.columnIndex="3"/>
+
+                    <Label fx:id="lblVPon" text="V-Pon:" styleClass="jc-label"               GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                    <TextField fx:id="vPonField" promptText="" styleClass="jc-field"
+                               GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+
+                    <Label fx:id="lblPrintInst" text="Additional Instructions:" styleClass="jc-label" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+                    <TextArea fx:id="printingInstructionsArea" promptText="Additional printing instructions..."
+                              styleClass="jc-textarea" prefRowCount="2"
+                              GridPane.rowIndex="5" GridPane.columnIndex="1" GridPane.columnSpan="3"/>
+                </GridPane>
+            </VBox>
+
+            <!-- ── D. PAPER DETAILS ── -->
+            <VBox styleClass="jc-section">
+                <Label fx:id="secPaperTitle" text="PAPER DETAILS" styleClass="jc-section-title"/>
+                <GridPane styleClass="jc-grid" hgap="8" vgap="6">
+                    <padding><Insets top="8" right="10" bottom="8" left="10"/></padding>
+                    <columnConstraints>
+                        <ColumnConstraints prefWidth="140" minWidth="100"/>
+                        <ColumnConstraints hgrow="ALWAYS" fillWidth="true"/>
+                        <ColumnConstraints prefWidth="140" minWidth="100"/>
+                        <ColumnConstraints hgrow="ALWAYS" fillWidth="true"/>
+                    </columnConstraints>
+
+                    <Label fx:id="lblPaperQty" text="Paper Quantity:" styleClass="jc-label"      GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                    <Label fx:id="paperQtyField" text="" styleClass="jc-readonly" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                    <Label fx:id="lblPaperSize" text="Paper Size:" styleClass="jc-label"          GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+                    <Label fx:id="paperSizeField" text="" styleClass="jc-readonly" GridPane.rowIndex="0" GridPane.columnIndex="3"/>
+
+                    <Label fx:id="lblPaperGsm" text="Paper GSM:" styleClass="jc-label"           GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                    <Label fx:id="paperGsmField" text="" styleClass="jc-readonly" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                    <Label fx:id="lblPaperType" text="Paper Type:" styleClass="jc-label"          GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+                    <Label fx:id="paperTypeField" text="" styleClass="jc-readonly" GridPane.rowIndex="1" GridPane.columnIndex="3"/>
+
+                    <Label fx:id="lblPaperSpec" text="Paper Specifications:" styleClass="jc-label" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                    <TextField fx:id="paperSpecField" promptText="" styleClass="jc-field"
+                               GridPane.rowIndex="2" GridPane.columnIndex="1" GridPane.columnSpan="3"/>
+
+                    <Label fx:id="lblPaperInst" text="Additional Instructions:" styleClass="jc-label" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                    <TextArea fx:id="paperInstructionsArea" promptText="Additional paper instructions..."
+                              styleClass="jc-textarea" prefRowCount="2"
+                              GridPane.rowIndex="3" GridPane.columnIndex="1" GridPane.columnSpan="3"/>
+                </GridPane>
+            </VBox>
+
+            <!-- ── E. MACHINE DETAILS ── -->
+            <VBox styleClass="jc-section">
+                <Label fx:id="secMachineTitle" text="MACHINE DETAILS" styleClass="jc-section-title"/>
+                <GridPane styleClass="jc-grid" hgap="8" vgap="6">
+                    <padding><Insets top="8" right="10" bottom="8" left="10"/></padding>
+                    <columnConstraints>
+                        <ColumnConstraints prefWidth="140" minWidth="100"/>
+                        <ColumnConstraints hgrow="ALWAYS" fillWidth="true"/>
+                        <ColumnConstraints prefWidth="140" minWidth="100"/>
+                        <ColumnConstraints hgrow="ALWAYS" fillWidth="true"/>
+                    </columnConstraints>
+
+                    <Label fx:id="lblMachineName" text="Machine Name:" styleClass="jc-label"        GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                    <TextField fx:id="machineNameField" promptText="" styleClass="jc-field"
+                               GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                    <Label fx:id="lblMachineSize" text="Machine Size:" styleClass="jc-label"        GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+                    <TextField fx:id="machineSizeField" promptText="" styleClass="jc-field"
+                               GridPane.rowIndex="0" GridPane.columnIndex="3"/>
+
+                    <Label fx:id="lblMachineInst" text="Machine Instructions:" styleClass="jc-label" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                    <TextArea fx:id="machineInstructionsArea" promptText="" styleClass="jc-textarea" prefRowCount="2"
+                              GridPane.rowIndex="1" GridPane.columnIndex="1" GridPane.columnSpan="3"/>
+
+                    <Label fx:id="lblCuttingInst" text="Cutting Instructions:" styleClass="jc-label" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                    <TextArea fx:id="cuttingInstructionsArea" promptText="" styleClass="jc-textarea" prefRowCount="2"
+                              GridPane.rowIndex="2" GridPane.columnIndex="1" GridPane.columnSpan="3"/>
+
+                    <Label fx:id="lblOtherInst" text="Other Instructions:" styleClass="jc-label"  GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                    <TextArea fx:id="otherInstructionsArea" promptText="" styleClass="jc-textarea" prefRowCount="2"
+                              GridPane.rowIndex="3" GridPane.columnIndex="1" GridPane.columnSpan="3"/>
+                </GridPane>
+            </VBox>
+
+            <!-- ── F. PRODUCTION / FINISHING WORKFLOW ── -->
+            <VBox styleClass="jc-section">
+                <Label fx:id="secWorkflowTitle" text="PRODUCTION / FINISHING WORKFLOW" styleClass="jc-section-title"/>
+                <GridPane styleClass="jc-grid" hgap="8" vgap="8">
+                    <padding><Insets top="8" right="10" bottom="8" left="10"/></padding>
+                    <columnConstraints>
+                        <ColumnConstraints prefWidth="140"/>
+                        <ColumnConstraints hgrow="ALWAYS"/>
+                        <ColumnConstraints prefWidth="140"/>
+                        <ColumnConstraints hgrow="ALWAYS"/>
+                    </columnConstraints>
+
+                    <Label fx:id="lblBinding" text="Binding:" styleClass="jc-label"             GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                    <ComboBox fx:id="bindingStatusCombo" styleClass="jc-combo"
+                              GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                    <Label fx:id="lblFolding" text="Lamination:" styleClass="jc-label"             GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+                    <ComboBox fx:id="foldingStatusCombo" styleClass="jc-combo"
+                              GridPane.rowIndex="0" GridPane.columnIndex="3"/>
+
+                    <Label fx:id="lblPerfectBinding" text="Perfect Binding:" styleClass="jc-label"     GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                    <ComboBox fx:id="perfectBindingStatusCombo" styleClass="jc-combo"
+                              GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                    <Label fx:id="lblPinStitching" text="Pin Stitching:" styleClass="jc-label"       GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+                    <ComboBox fx:id="pinStitchingStatusCombo" styleClass="jc-combo"
+                              GridPane.rowIndex="1" GridPane.columnIndex="3"/>
+
+                    <Label fx:id="lblCompleteBook" text="Complete Book:" styleClass="jc-label"       GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                    <ComboBox fx:id="completeBookStatusCombo" styleClass="jc-combo"
+                              GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                    <Label fx:id="lblBindingDetails" text="Binding Details:" styleClass="jc-label"   GridPane.rowIndex="2" GridPane.columnIndex="2"/>
+                    <Label fx:id="bindingDetailsField" text="-" styleClass="jc-readonly"
+                           GridPane.rowIndex="2" GridPane.columnIndex="3"/>
+
+                    <Label fx:id="lblLaminationDetails" text="Lamination Details:" styleClass="jc-label" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                    <Label fx:id="laminationDetailsField" text="-" styleClass="jc-readonly"
+                           GridPane.rowIndex="3" GridPane.columnIndex="1" GridPane.columnSpan="3"/>
+                </GridPane>
+            </VBox>
+
+            <!-- ── G. PRODUCTION TRACKING ── -->
+            <VBox styleClass="jc-section">
+                <Label fx:id="secTrackingTitle" text="PRODUCTION TRACKING" styleClass="jc-section-title"/>
+                <GridPane styleClass="jc-grid" hgap="8" vgap="6">
+                    <padding><Insets top="8" right="10" bottom="8" left="10"/></padding>
+                    <columnConstraints>
+                        <ColumnConstraints prefWidth="140" minWidth="100"/>
+                        <ColumnConstraints hgrow="ALWAYS" fillWidth="true"/>
+                        <ColumnConstraints prefWidth="140" minWidth="100"/>
+                        <ColumnConstraints hgrow="ALWAYS" fillWidth="true"/>
+                    </columnConstraints>
+
+                    <Label fx:id="lblFinalCounter" text="Final Counter:" styleClass="jc-label"       GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                    <TextField fx:id="finalCounterField" promptText="" styleClass="jc-field"
+                               GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                    <Label fx:id="lblActualPrinted" text="Actual Printed Qty:" styleClass="jc-label"  GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+                    <TextField fx:id="actualPrintedQtyField" promptText="" styleClass="jc-field"
+                               GridPane.rowIndex="0" GridPane.columnIndex="3"/>
+
+                    <Label fx:id="lblWastageQty" text="Wastage Quantity:" styleClass="jc-label"    GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                    <TextField fx:id="wastageQtyField" promptText="" styleClass="jc-field"
+                               GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                    <Label fx:id="lblOperatorName" text="Operator Name:" styleClass="jc-label"       GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+                    <TextField fx:id="operatorNameField" promptText="" styleClass="jc-field"
+                               GridPane.rowIndex="1" GridPane.columnIndex="3"/>
+
+                    <Label fx:id="lblRemarks" text="Remarks:" styleClass="jc-label"             GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                    <TextArea fx:id="productionRemarksArea" promptText="Remarks..." styleClass="jc-textarea" prefRowCount="2"
+                              GridPane.rowIndex="2" GridPane.columnIndex="1" GridPane.columnSpan="3"/>
+                </GridPane>
+            </VBox>
+
+            <!-- ── H. AUTHORIZATION ── -->
+            <VBox styleClass="jc-section">
+                <Label fx:id="secAuthTitle" text="AUTHORIZATION" styleClass="jc-section-title"/>
+                <GridPane styleClass="jc-grid" hgap="8" vgap="6">
+                    <padding><Insets top="8" right="10" bottom="8" left="10"/></padding>
+                    <columnConstraints>
+                        <ColumnConstraints hgrow="ALWAYS" fillWidth="true"/>
+                        <ColumnConstraints hgrow="ALWAYS" fillWidth="true"/>
+                        <ColumnConstraints hgrow="ALWAYS" fillWidth="true"/>
+                    </columnConstraints>
+
+                    <Label fx:id="lblPreparedBy" text="Prepared By:" styleClass="jc-label"         GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                    <Label fx:id="lblCheckedBy"  text="Checked By:"  styleClass="jc-label"         GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                    <Label fx:id="lblAuthorizedBy" text="Authorized By:" styleClass="jc-label"       GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+
+                    <TextField fx:id="preparedByField"   promptText="" styleClass="jc-field"
+                               GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                    <TextField fx:id="checkedByField"    promptText="" styleClass="jc-field"
+                               GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                    <TextField fx:id="authorizedByField" promptText="" styleClass="jc-field"
+                               GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+                </GridPane>
+            </VBox>
+
+        </VBox>
+    </ScrollPane>
+</VBox>

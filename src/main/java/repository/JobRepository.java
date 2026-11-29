@@ -66,60 +66,46 @@ public class JobRepository {
                 END
             )) AS invoice_type,
             (SELECT COALESCE(SUM(ji.amount), 0) FROM job_items ji
-                WHERE ji.job_uuid = j.uuid AND COALESCE(ji.is_deleted, 0) = 0) AS job_total
+                WHERE ji.job_uuid = j.uuid AND COALESCE(ji.is_deleted, 0) = 0 AND COALESCE(ji.include_in_invoice, 1) = 1) AS job_total
             """;
 
     private static final String JOB_ITEMS_TOTAL_SUBQUERY =
             "(SELECT COALESCE(SUM(ji.amount), 0) FROM job_items ji"
-                    + " WHERE ji.job_uuid = j.uuid AND COALESCE(ji.is_deleted, 0) = 0)";
+                    + " WHERE ji.job_uuid = j.uuid AND COALESCE(ji.is_deleted, 0) = 0 AND COALESCE(ji.include_in_invoice, 1) = 1)";
 
     /*
      * =====================================================
-     * INSERT DRAFT JOB
+     * INSERT JOB (MANDATORY CLIENT + JOB NAME)
      * =====================================================
      */
 
-    public Job insertDraftJob(Connection con) throws SQLException {
-        String uuid = JobIdentifiers.newUuidString();
-        String code;
-        boolean tempCode;
-        try {
-            AllocatedNumber allocated = UniversalNumberAllocator.getInstance().allocateJobCode(con);
-            code = allocated.value();
-            tempCode = allocated.temporary();
-        } catch (Exception e) {
-            throw new SQLException("Failed to allocate job_code", e);
-        }
-        String syncStatus = tempCode || DocumentNumbering.isTemporaryNumber(code) ? "PENDING" : "PENDING";
-        
-        String userUuid = null;
-        if (utils.SessionManager.getInstance().getCurrentUser() != null) {
-            userUuid = utils.SessionManager.getInstance().getCurrentUser().getUuid();
-        }
-
-        String sql = """
-                INSERT INTO jobs (uuid, client_uuid, job_code, status, sync_status, created_by_user_uuid, updated_by_user_uuid)
-                VALUES (?, '', ?, 'DRAFT', ?, ?, ?)
-                """;
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, uuid);
-            ps.setString(2, code);
-            ps.setString(3, syncStatus);
-            ps.setString(4, userUuid);
-            ps.setString(5, userUuid);
-            ps.executeUpdate();
-        }
-        Job job = new Job();
-        job.setUuid(uuid);
-        job.setJobCode(code);
-        job.setStatus("DRAFT");
-        job.setSyncStatus(syncStatus);
-        job.setCreatedByUserUuid(userUuid);
-        job.setUpdatedByUserUuid(userUuid);
-        return job;
-    }
-
     public Job insertJob(Connection con, Job job) throws SQLException {
+        if (job == null) {
+            throw new IllegalArgumentException("Job cannot be null");
+        }
+        String clientUuid = job.getClientUuid() != null ? job.getClientUuid().trim() : "";
+        if (clientUuid.isEmpty()) {
+            throw new IllegalArgumentException("Client is required to create a job");
+        }
+        String jobTitle = job.getJobTitle() != null ? job.getJobTitle().trim() : "";
+        if (jobTitle.isEmpty()) {
+            throw new IllegalArgumentException("Job Name is required to create a job");
+        }
+        try (PreparedStatement chk = con.prepareStatement(
+                "SELECT 1 FROM clients WHERE uuid = ? AND COALESCE(is_deleted, 0) = 0 LIMIT 1")) {
+            chk.setString(1, clientUuid);
+            try (ResultSet rs = chk.executeQuery()) {
+                if (!rs.next()) {
+                    throw new IllegalArgumentException("Client does not exist or is deleted: " + clientUuid);
+                }
+            }
+        }
+        job.setClientUuid(clientUuid);
+        job.setJobTitle(jobTitle);
+        if (job.getStatus() == null || job.getStatus().isBlank()) {
+            job.setStatus("DRAFT");
+        }
+
         String uuid = job.hasUuid() ? job.getUuid() : JobIdentifiers.newUuidString();
         String code = job.getJobCode();
         if (code == null || code.isBlank()) {
@@ -148,9 +134,9 @@ public class JobRepository {
                 """;
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, uuid);
-            ps.setString(2, job.getClientUuid() != null ? job.getClientUuid() : "");
+            ps.setString(2, clientUuid);
             ps.setString(3, code);
-            ps.setString(4, job.getJobTitle());
+            ps.setString(4, jobTitle);
             if (job.getJobDate() != null) {
                 ps.setString(5, job.getJobDate().toString());
             } else {
@@ -168,33 +154,6 @@ public class JobRepository {
         job.setUuid(uuid);
         job.setJobCode(code);
         return job;
-    }
-
-    /*
-     * =====================================================
-     * FIND LATEST DRAFT JOB (FOR RESUME)
-     * =====================================================
-     */
-
-    public Job findLatestDraftJob() {
-
-        String sql = "SELECT " + JOB_SELECT + " FROM jobs j WHERE UPPER(TRIM(j.status)) = 'DRAFT' ORDER BY j.created_at DESC LIMIT 1";
-
-        try (Connection con = DBConnection.getConnection();
-                PreparedStatement ps = con.prepareStatement(sql);
-                ResultSet rs = ps.executeQuery()) {
-
-            if (rs.next()) {
-                Job job = mapRowToJob(rs);
-                if ("DRAFT".equalsIgnoreCase(job.getStatus())) {
-                    return job;
-                }
-            }
-            return null;
-
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to fetch latest draft job", e);
-        }
     }
 
     /*
@@ -232,7 +191,7 @@ public class JobRepository {
 
         List<Job> list = new ArrayList<>();
 
-        String sql = "SELECT " + JOB_SELECT + " FROM jobs j WHERE (j.job_type IS NULL OR j.job_type != 'CHARGE') ORDER BY COALESCE(j.updated_at, j.created_at) DESC, j.created_at DESC";
+        String sql = "SELECT " + JOB_SELECT + " FROM jobs j WHERE (j.job_type IS NULL OR j.job_type != 'CHARGE') ORDER BY datetime(COALESCE(j.updated_at, j.created_at)) DESC, datetime(j.created_at) DESC";
 
         try (Connection con = DBConnection.getConnection();
                 PreparedStatement ps = con.prepareStatement(sql);
@@ -265,7 +224,7 @@ public class JobRepository {
                     OR LOWER(j.job_title) LIKE ?
                     OR LOWER(j.remarks) LIKE ?)
                    AND (j.job_type IS NULL OR j.job_type != 'CHARGE')
-                 ORDER BY COALESCE(j.updated_at, j.created_at) DESC, j.created_at DESC
+                 ORDER BY datetime(COALESCE(j.updated_at, j.created_at)) DESC, datetime(j.created_at) DESC
                 """;
 
         try (Connection con = DBConnection.getConnection();
@@ -439,7 +398,7 @@ public class JobRepository {
 
         List<Job> list = new ArrayList<>();
 
-        String sql = "SELECT " + JOB_SELECT + " FROM jobs j WHERE j.client_uuid = ? AND (j.job_type IS NULL OR j.job_type != 'CHARGE') ORDER BY j.created_at DESC";
+        String sql = "SELECT " + JOB_SELECT + " FROM jobs j WHERE j.client_uuid = ? AND (j.job_type IS NULL OR j.job_type != 'CHARGE') ORDER BY datetime(COALESCE(j.updated_at, j.created_at)) DESC, datetime(j.created_at) DESC";
 
         try (Connection con = DBConnection.getConnection();
                 PreparedStatement ps = con.prepareStatement(sql)) {
@@ -467,7 +426,9 @@ public class JobRepository {
                     SELECT uuid, job_code, job_title, job_date
                     FROM jobs
                     WHERE client_uuid = ?
-                      AND invoice_uuid IS NULL
+                      AND (invoice_uuid IS NULL OR EXISTS (
+                          SELECT 1 FROM invoice_master inv WHERE inv.uuid = invoice_uuid AND (inv.is_deleted = 1 OR inv.status = 'CANCELLED')
+                      ))
                       AND (job_type IS NULL OR job_type != 'CHARGE')
                       AND LOWER(TRIM(REPLACE(COALESCE(status,''), '_', ' '))) = 'completed'
                     ORDER BY created_at DESC
@@ -499,9 +460,11 @@ public class JobRepository {
     public List<Job> findCompletedJobsByClientId(String clientId) {
         List<Job> list = new ArrayList<>();
         String sql = "SELECT " + JOB_SELECT + " FROM jobs j "
-                + "WHERE j.client_uuid = ? AND j.invoice_uuid IS NULL "
+                + "WHERE j.client_uuid = ? AND (j.invoice_uuid IS NULL OR EXISTS ( "
+                + "    SELECT 1 FROM invoice_master inv WHERE inv.uuid = j.invoice_uuid AND (inv.is_deleted = 1 OR inv.status = 'CANCELLED') "
+                + ")) "
                 + "AND LOWER(TRIM(REPLACE(COALESCE(j.status,''), '_', ' '))) = 'completed' "
-                + "ORDER BY j.created_at DESC";
+                + "ORDER BY datetime(COALESCE(j.updated_at, j.created_at)) DESC, datetime(j.created_at) DESC";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, clientId);
@@ -531,11 +494,11 @@ public class JobRepository {
                         j.job_title,
                         j.job_date,
                         j.status as workflow,
-                        (SELECT SUM(amount) FROM job_items ji WHERE ji.job_uuid = j.uuid) as total_val
+                        (SELECT SUM(amount) FROM job_items ji WHERE ji.job_uuid = j.uuid AND COALESCE(ji.is_deleted, 0) = 0 AND COALESCE(ji.include_in_invoice, 1) = 1) as total_val
                     FROM jobs j
                     LEFT JOIN clients c ON j.client_uuid = c.uuid
                     WHERE j.status != 'DRAFT' AND (j.job_type IS NULL OR j.job_type != 'CHARGE')
-                    ORDER BY j.created_at DESC
+                    ORDER BY datetime(COALESCE(j.updated_at, j.created_at)) DESC, datetime(j.created_at) DESC
                     LIMIT ?
                 """;
 
@@ -651,11 +614,13 @@ public class JobRepository {
         String sql = "SELECT " + JOB_SELECT + """
                  FROM jobs j
                  WHERE j.client_uuid = ?
-                   AND j.invoice_uuid IS NULL
+                   AND (j.invoice_uuid IS NULL OR EXISTS (
+                       SELECT 1 FROM invoice_master inv WHERE inv.uuid = j.invoice_uuid AND (inv.is_deleted = 1 OR inv.status = 'CANCELLED')
+                   ))
                    AND LOWER(TRIM(REPLACE(COALESCE(j.status,''), '_', ' '))) = 'completed'
                    AND DATE(j.job_date) >= DATE(?)
                    AND DATE(j.job_date) <= DATE(?)
-                 ORDER BY j.created_at DESC
+                 ORDER BY COALESCE(j.updated_at, j.created_at) DESC, j.created_at DESC
                 """;
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -682,7 +647,9 @@ public class JobRepository {
         String sql = "SELECT " + JOB_SELECT + ", c.business_name AS client_business_name "
                 + "FROM jobs j "
                 + "INNER JOIN clients c ON c.uuid = j.client_uuid "
-                + "WHERE j.invoice_uuid IS NULL "
+                + "WHERE (j.invoice_uuid IS NULL OR EXISTS ( "
+                + "    SELECT 1 FROM invoice_master inv WHERE inv.uuid = j.invoice_uuid AND (inv.is_deleted = 1 OR inv.status = 'CANCELLED') "
+                + ")) "
                 + "AND LOWER(TRIM(REPLACE(COALESCE(j.status,''), '_', ' '))) = 'completed' "
                 + "AND DATE(j.job_date) BETWEEN DATE(?) AND DATE(?) "
                 + "ORDER BY c.business_name ASC, DATE(j.job_date) DESC, j.created_at DESC";
@@ -713,10 +680,12 @@ public class JobRepository {
                     SELECT j.uuid
                     FROM jobs j
                     WHERE j.client_uuid = ?
-                      AND j.invoice_uuid IS NULL
+                      AND (j.invoice_uuid IS NULL OR EXISTS (
+                          SELECT 1 FROM invoice_master inv WHERE inv.uuid = j.invoice_uuid AND (inv.is_deleted = 1 OR inv.status = 'CANCELLED')
+                      ))
                       AND LOWER(TRIM(REPLACE(COALESCE(j.status,''), '_', ' '))) = 'completed'
                       AND DATE(j.job_date) BETWEEN DATE(?) AND DATE(?)
-                    ORDER BY j.created_at DESC
+                    ORDER BY datetime(COALESCE(j.updated_at, j.created_at)) DESC, datetime(j.created_at) DESC
                 """;
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -748,7 +717,7 @@ public class JobRepository {
                   amount = (
                     SELECT COALESCE(SUM(ji.amount), 0)
                     FROM job_items ji
-                    WHERE ji.job_uuid = ? AND COALESCE(ji.is_deleted, 0) = 0
+                    WHERE ji.job_uuid = ? AND COALESCE(ji.is_deleted, 0) = 0 AND COALESCE(ji.include_in_invoice, 1) = 1
                   ),
                   sync_status = CASE
                     WHEN COALESCE(sync_status, '') = 'SYNCED' THEN 'PENDING'
@@ -774,7 +743,7 @@ public class JobRepository {
             return 0.0;
         }
         String placeholders = String.join(",", jobUuids.stream().map(x -> "?").toList());
-        String sql = "SELECT COALESCE(SUM(amount), 0) AS total_amt FROM job_items WHERE job_uuid IN ("
+        String sql = "SELECT COALESCE(SUM(amount), 0) AS total_amt FROM job_items WHERE COALESCE(is_deleted, 0) = 0 AND COALESCE(include_in_invoice, 1) = 1 AND job_uuid IN ("
                 + placeholders + ")";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {

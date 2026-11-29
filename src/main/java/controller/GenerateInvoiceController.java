@@ -160,7 +160,52 @@ public class GenerateInvoiceController {
         applyTabContent();
         refreshInvoiceNoPreview();
     }
-
+    public void preSelectJob(String clientUuid, String jobUuid) {
+        if (clientUuid == null) return;
+        
+        Client match = null;
+        for (Client c : clientComboBox.getItems()) {
+            if (clientUuid.equals(c.getClientUuid())) {
+                match = c;
+                break;
+            }
+        }
+        
+        if (match == null) {
+            try {
+                Client c = clientService.getClientByUuid(clientUuid);
+                if (c != null) {
+                    masterClients.add(c);
+                    match = c;
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+        
+        if (match != null) {
+            clientComboBox.setValue(match);
+            lastClientSelectionForMonthly = match;
+            
+            loadJobsForClient(match);
+            
+            if (jobUuid != null) {
+                boolean found = false;
+                for (JobItem item : masterJobs) {
+                    if (jobUuid.equals(item.getJobUuid())) {
+                        item.setSelected(true);
+                        found = true;
+                    } else {
+                        item.setSelected(false);
+                    }
+                }
+                if (found) {
+                    jobsTable.refresh();
+                    updateSummary();
+                }
+            }
+        }
+    }
     @FXML
     public void initialize() {
         filteredMonthlyJobs = new FilteredList<>(monthlyMasterJobs, j -> true);
@@ -513,27 +558,39 @@ public class GenerateInvoiceController {
         Platform.runLater(this::refreshInvoiceLastRowStyles);
     }
 
+    private javafx.beans.binding.IntegerBinding jobsTableSizeBinding;
+    private javafx.beans.binding.DoubleBinding jobsTableHeightBinding;
+
     private void bindJobsTableDynamicHeight() {
         if (jobsTable == null) {
             return;
         }
+        jobsTable.minHeightProperty().unbind();
         jobsTable.prefHeightProperty().unbind();
         jobsTable.maxHeightProperty().unbind();
-        final double headerHeight = 46;
+
         final double emptyBodyMin = 268;
-        var tableHeight = Bindings.createDoubleBinding(
+        jobsTableSizeBinding = Bindings.size(jobsTable.getItems());
+        jobsTableHeightBinding = Bindings.createDoubleBinding(
                 () -> {
-                    int n = jobsTable.getItems().size();
-                    double body = n * jobsTable.getFixedCellSize();
+                    int n = jobsTableSizeBinding.get();
+                    double headerHeight = 52;
+                    javafx.scene.Node headerNode = jobsTable.lookup(".column-header-background");
+                    if (headerNode != null && headerNode.getBoundsInParent().getHeight() > 10) {
+                        headerHeight = headerNode.getBoundsInParent().getHeight();
+                    }
+                    double rowH = jobsTable.getFixedCellSize() > 0 ? jobsTable.getFixedCellSize() : 72;
+                    double body = n * rowH;
                     if (n == 0) {
                         body = Math.max(body, emptyBodyMin);
                     }
-                    return body + headerHeight + 1;
+                    return body + headerHeight + 8;
                 },
-                Bindings.size(jobsTable.getItems()));
-        jobsTable.prefHeightProperty().bind(tableHeight);
-        jobsTable.maxHeightProperty().bind(tableHeight);
-        jobsTable.setMinHeight(headerHeight + 1);
+                jobsTableSizeBinding);
+
+        jobsTable.minHeightProperty().bind(jobsTableHeightBinding);
+        jobsTable.prefHeightProperty().bind(jobsTableHeightBinding);
+        jobsTable.maxHeightProperty().bind(jobsTableHeightBinding);
     }
 
     private static void styleInvoiceJobRow(TableRow<JobItem> row) {

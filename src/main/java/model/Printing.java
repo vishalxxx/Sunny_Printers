@@ -14,6 +14,7 @@ public class Printing implements Serializable {
 
     private int qty;
     private String units;
+    private String size;
     private String sets;
     private String color;
     private String side;
@@ -56,6 +57,7 @@ public class Printing implements Serializable {
 
         return qty != originalSnapshot.qty
             || !Objects.equals(units, originalSnapshot.units)
+            || !Objects.equals(size, originalSnapshot.size)
             || !Objects.equals(color, originalSnapshot.color)
             || !Objects.equals(side, originalSnapshot.side)
             || withCtp != originalSnapshot.withCtp
@@ -73,6 +75,7 @@ public class Printing implements Serializable {
         Printing p = new Printing();
         p.qty = qty;
         p.units = units;
+        p.size = size;
         p.color = color;
         p.side = side;
         p.withCtp = withCtp;
@@ -106,6 +109,9 @@ public class Printing implements Serializable {
 
     public String getUnits() { return units; }
     public void setUnits(String units) { this.units = units; }
+
+    public String getSize() { return size; }
+    public void setSize(String size) { this.size = size; }
 
     public String getSets() { return sets; }
     public void setSets(String sets) { this.sets = sets; }

@@ -21,6 +21,7 @@ public class PrintingTabController {
 
     @FXML private TableColumn<Printing, Integer> qtyCol;
     @FXML private TableColumn<Printing, String> unitsCol;
+    @FXML private TableColumn<Printing, String> sizeCol;
     @FXML private TableColumn<Printing, String> colorCol;
     @FXML private TableColumn<Printing, String> sideCol;
     @FXML private TableColumn<Printing, Boolean> ctpCol;
@@ -34,6 +35,8 @@ public class PrintingTabController {
 
     @FXML private TextField qtyField;
     @FXML private ComboBox<String> unitsField;
+    @FXML private ComboBox<String> sizeField;
+    @FXML private TextField customSizeField;
     @FXML private ComboBox<String> colorField;
     @FXML private ComboBox<String> sideField;
     @FXML private CheckBox ctpCheckBox;
@@ -64,6 +67,7 @@ public class PrintingTabController {
         /* ===== Columns ===== */
         qtyCol.setCellValueFactory(new PropertyValueFactory<>("qty"));
         unitsCol.setCellValueFactory(new PropertyValueFactory<>("units"));
+        if (sizeCol != null) sizeCol.setCellValueFactory(new PropertyValueFactory<>("size"));
         colorCol.setCellValueFactory(new PropertyValueFactory<>("color"));
         sideCol.setCellValueFactory(new PropertyValueFactory<>("side"));
         ctpCol.setCellValueFactory(new PropertyValueFactory<>("withCtp"));
@@ -78,6 +82,20 @@ public class PrintingTabController {
         unitsField.getItems().setAll(
                 "Sheets", "Rim", "Bundle", "Thousand", "Lakh", "Roll", "Packet"
         );
+
+        if (sizeField != null) {
+            sizeField.getItems().setAll(
+                    "12x18", "13x19", "15x20", "18x23", "18x25", "20x30", "23x36", "25x36", "A4", "A3", "Custom"
+            );
+            sizeField.valueProperty().addListener((obs, o, n) -> {
+                boolean isCustom = "Custom".equalsIgnoreCase(n);
+                if (customSizeField != null) {
+                    customSizeField.setVisible(isCustom);
+                    customSizeField.setManaged(isCustom);
+                    if (!isCustom) customSizeField.clear();
+                }
+            });
+        }
 
         colorField.getItems().setAll(
                 "1 Color", "2 Color", "4 Color",
@@ -214,6 +232,8 @@ public class PrintingTabController {
 
         qtyField.setDisable(isLocked);
         unitsField.setDisable(isLocked);
+        if (sizeField != null) sizeField.setDisable(isLocked);
+        if (customSizeField != null) customSizeField.setDisable(isLocked);
         colorField.setDisable(isLocked);
         sideField.setDisable(isLocked);
         ctpCheckBox.setDisable(isLocked);
@@ -244,6 +264,14 @@ public class PrintingTabController {
 
         selectedItem.setQty(parseInt(qtyField.getText()));
         selectedItem.setUnits(unitsField.getValue());
+        if (sizeField != null) {
+            String selSize = sizeField.getValue();
+            if ("Custom".equalsIgnoreCase(selSize) && customSizeField != null) {
+                selectedItem.setSize(customSizeField.getText() != null ? customSizeField.getText().trim() : "");
+            } else {
+                selectedItem.setSize(selSize);
+            }
+        }
         selectedItem.setColor(colorField.getValue());
         selectedItem.setSide(sideField.getValue());
         selectedItem.setWithCtp(ctpCheckBox.isSelected());
@@ -277,6 +305,24 @@ public class PrintingTabController {
 
         qtyField.setText(String.valueOf(p.getQty()));
         unitsField.setValue(p.getUnits());
+        if (sizeField != null) {
+            String pSize = p.getSize();
+            if (pSize != null && !pSize.isBlank() && !sizeField.getItems().contains(pSize)) {
+                sizeField.setValue("Custom");
+                if (customSizeField != null) {
+                    customSizeField.setText(pSize);
+                    customSizeField.setVisible(true);
+                    customSizeField.setManaged(true);
+                }
+            } else {
+                sizeField.setValue(pSize);
+                if (customSizeField != null) {
+                    customSizeField.clear();
+                    customSizeField.setVisible(false);
+                    customSizeField.setManaged(false);
+                }
+            }
+        }
         colorField.setValue(p.getColor());
         sideField.setValue(p.getSide());
         ctpCheckBox.setSelected(p.isWithCtp());
@@ -308,6 +354,12 @@ public class PrintingTabController {
 
         qtyField.clear();
         unitsField.setValue(null);
+        if (sizeField != null) sizeField.setValue(null);
+        if (customSizeField != null) {
+            customSizeField.clear();
+            customSizeField.setVisible(false);
+            customSizeField.setManaged(false);
+        }
         colorField.setValue(null);
         sideField.setValue(null);
         ctpCheckBox.setSelected(false);

@@ -9,6 +9,7 @@ public class Binding implements Serializable {
 
     private String process;   // Perfect Binding / Spiral / Wire-O...
     private int qty;
+    private String units;
     private double rate;
     private String notes;
     private double amount;
@@ -62,6 +63,7 @@ public class Binding implements Serializable {
         b.jobItemUuid = this.jobItemUuid;
         b.process = this.process;
         b.qty = this.qty;
+        b.units = this.units;
         b.rate = this.rate;
         b.notes = this.notes;
         b.amount = this.amount;
@@ -79,6 +81,7 @@ public class Binding implements Serializable {
         if (originalSnapshot == null) return true; // new item
 
         return qty != originalSnapshot.qty
+            || !Objects.equals(units, originalSnapshot.units)
             || Double.compare(rate, originalSnapshot.rate) != 0
             || Double.compare(amount, originalSnapshot.amount) != 0
             || !Objects.equals(process, originalSnapshot.process)
@@ -89,6 +92,7 @@ public class Binding implements Serializable {
         if (originalSnapshot == null) return false;
 
         return qty == originalSnapshot.qty
+            && Objects.equals(units, originalSnapshot.units)
             && Double.compare(rate, originalSnapshot.rate) == 0
             && Double.compare(amount, originalSnapshot.amount) == 0
             && Objects.equals(process, originalSnapshot.process)
@@ -119,6 +123,9 @@ public class Binding implements Serializable {
 
     public int getQty() { return qty; }
     public void setQty(int qty) { this.qty = qty; }
+
+    public String getUnits() { return units; }
+    public void setUnits(String units) { this.units = units; }
 
     public double getRate() { return rate; }
     public void setRate(double rate) { this.rate = rate; }
