@@ -277,6 +277,7 @@ public class JobItemService {
         StringBuilder sb = new StringBuilder("Printing ");
         if (p.getQty() > 0) sb.append(p.getQty()).append(" ");
         if (p.getUnits() != null && !p.getUnits().equalsIgnoreCase("Select Unit")) sb.append(p.getUnits()).append(" ");
+        if (p.getSize() != null && !p.getSize().isBlank()) sb.append(p.getSize()).append(" ");
         if (p.getSets() != null && !p.getSets().isBlank()) sb.append(p.getSets()).append(" Set ");
         if (p.getColor() != null && !p.getColor().equalsIgnoreCase("Select Color")) sb.append(p.getColor()).append(" Color ");
         if (p.getSide() != null && !p.getSide().isBlank() && !p.getSide().equalsIgnoreCase("N/A")) sb.append(p.getSide()).append(" Side ");
@@ -302,6 +303,8 @@ public class JobItemService {
     public String buildBindingDescription(Binding b) {
         StringBuilder sb = new StringBuilder("Binding ");
         if (b.getQty() > 0) sb.append(b.getQty()).append(" ");
+        if (b.getUnits() != null && !b.getUnits().isBlank() && !b.getUnits().equalsIgnoreCase("Select Unit"))
+            sb.append(b.getUnits()).append(" ");
         if (b.getProcess() != null && !b.getProcess().equalsIgnoreCase("Select Binding")) sb.append(b.getProcess()).append(" ");
         if (b.getRate() > 0) sb.append("@").append(b.getRate()).append(" ");
         if (b.isIncludeNotesInInvoice() && b.getNotes() != null && !b.getNotes().isBlank())

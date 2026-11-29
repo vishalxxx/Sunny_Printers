@@ -224,6 +224,10 @@ public class AddJobController implements utils.DirtySupport {
 	@FXML
 	private ComboBox<String> printUnitsCombo;
 	@FXML
+	private ComboBox<String> printSizeCombo;
+	@FXML
+	private TextField printCustomSizeField;
+	@FXML
 	private TextField printSetField;
 	@FXML
 	private ComboBox<String> printColorCombo;
@@ -299,6 +303,10 @@ public class AddJobController implements utils.DirtySupport {
 
 	@FXML
 	private ComboBox<String> bindingProcessCombo;
+	@FXML
+	private ComboBox<String> bindingUnitCombo;
+	@FXML
+	private TextField bindingCustomUnitField;
 	@FXML
 	private TextField bindingQtyField;
 	@FXML
@@ -834,6 +842,18 @@ public class AddJobController implements utils.DirtySupport {
 		}
 
 		p.setUnits(printUnitsCombo.getValue());
+		String selectedPrintSize = printSizeCombo != null ? printSizeCombo.getValue() : null;
+		if ("Custom".equalsIgnoreCase(selectedPrintSize)) {
+			String custom = printCustomSizeField != null && printCustomSizeField.getText() != null
+					? printCustomSizeField.getText().trim() : "";
+			if (custom.isEmpty()) {
+				toast("Please enter custom printing size ❌");
+				return;
+			}
+			p.setSize(custom);
+		} else if (selectedPrintSize != null && !"Select Size".equalsIgnoreCase(selectedPrintSize)) {
+			p.setSize(selectedPrintSize);
+		}
 		p.setSets(printSetField.getText());
 		p.setColor(printColorCombo.getValue());
 		if (sideDoubleBtn.isSelected()) {
@@ -869,6 +889,14 @@ public class AddJobController implements utils.DirtySupport {
 	private void clearPrintingFields() {
 		printQtyField.clear();
 		printUnitsCombo.setValue("Select Unit");
+		if (printSizeCombo != null) {
+			printSizeCombo.setValue("Select Size");
+		}
+		if (printCustomSizeField != null) {
+			printCustomSizeField.clear();
+			printCustomSizeField.setVisible(false);
+			printCustomSizeField.setManaged(false);
+		}
 		printSetField.clear();
 		printColorCombo.setValue(null);
 		sideNaBtn.setSelected(true);
@@ -1019,6 +1047,18 @@ public class AddJobController implements utils.DirtySupport {
 
 		Binding b = new Binding();
 		b.setProcess(bindingProcessCombo.getValue());
+		String selBindUnit = bindingUnitCombo != null ? bindingUnitCombo.getValue() : null;
+		if ("Custom".equalsIgnoreCase(selBindUnit)) {
+			String custom = bindingCustomUnitField != null && bindingCustomUnitField.getText() != null
+					? bindingCustomUnitField.getText().trim() : "";
+			if (custom.isEmpty()) {
+				toast("Please enter custom binding unit ❌");
+				return;
+			}
+			b.setUnits(custom);
+		} else if (selBindUnit != null && !"Select Unit".equalsIgnoreCase(selBindUnit)) {
+			b.setUnits(selBindUnit);
+		}
 
 		try {
 			if (bindingQtyField.getText() != null && !bindingQtyField.getText().isBlank())
@@ -1062,6 +1102,12 @@ public class AddJobController implements utils.DirtySupport {
 
 	private void clearBindingFields() {
 		bindingProcessCombo.setValue(null);
+		if (bindingUnitCombo != null) bindingUnitCombo.setValue("Select Unit");
+		if (bindingCustomUnitField != null) {
+			bindingCustomUnitField.clear();
+			bindingCustomUnitField.setVisible(false);
+			bindingCustomUnitField.setManaged(false);
+		}
 		bindingQtyField.clear();
 		bindingRateField.clear();
 		bindingNotesArea.clear();
@@ -1497,6 +1543,26 @@ public class AddJobController implements utils.DirtySupport {
 		printUnitsCombo.getItems().setAll(printUnits);
 		printUnitsCombo.setValue("Select Unit");
 
+		if (printSizeCombo != null) {
+			java.util.List<String> printSizes = new java.util.ArrayList<>(java.util.List.of(
+					"Select Size", "12x18", "13x19", "15x20", "18x23", "18x25", "20x30", "23x36", "25x36", "A4", "A3", "Custom"));
+			utils.ComboBoxSorter.sortStrings(printSizes);
+			printSizeCombo.getItems().setAll(printSizes);
+			printSizeCombo.setValue("Select Size");
+			printSizeCombo.valueProperty().addListener((obs, oldVal, newVal) -> {
+				boolean isCustom = "Custom".equalsIgnoreCase(newVal);
+				if (printCustomSizeField != null) {
+					printCustomSizeField.setVisible(isCustom);
+					printCustomSizeField.setManaged(isCustom);
+					if (!isCustom) {
+						printCustomSizeField.clear();
+					} else {
+						printCustomSizeField.requestFocus();
+					}
+				}
+			});
+		}
+
 		java.util.List<String> printColors = new java.util.ArrayList<>(java.util.List.of("Select Color", "1", "2", "4", "4+4", "Spot", "Custom"));
 		utils.ComboBoxSorter.sortStrings(printColors);
 		printColorCombo.getItems().setAll(printColors);
@@ -1544,6 +1610,23 @@ public class AddJobController implements utils.DirtySupport {
 		java.util.List<String> bindingProcesses = new java.util.ArrayList<>(java.util.List.of("Select Binding", "Center Pin", "Perfect Binding", "Hard Bound", "Spiral", "Wire-O", "Crease & Fold", "Cutting Only"));
 		utils.ComboBoxSorter.sortStrings(bindingProcesses);
 		bindingProcessCombo.getItems().setAll(bindingProcesses);
+
+		if (bindingUnitCombo != null) {
+			java.util.List<String> bindingUnits = new java.util.ArrayList<>(java.util.List.of(
+					"Select Unit", "Books", "Copies", "Pads", "Sets", "Sheets", "Pieces", "Packets", "Bundles", "Pages", "Forms", "Custom"));
+			utils.ComboBoxSorter.sortStrings(bindingUnits);
+			bindingUnitCombo.getItems().setAll(bindingUnits);
+			bindingUnitCombo.setValue("Select Unit");
+			bindingUnitCombo.valueProperty().addListener((obs, oldVal, newVal) -> {
+				boolean isCustom = "Custom".equalsIgnoreCase(newVal);
+				if (bindingCustomUnitField != null) {
+					bindingCustomUnitField.setVisible(isCustom);
+					bindingCustomUnitField.setManaged(isCustom);
+					if (!isCustom) bindingCustomUnitField.clear();
+					else bindingCustomUnitField.requestFocus();
+				}
+			});
+		}
 
 		// Lamination
 		java.util.List<String> lamUnits = new java.util.ArrayList<>(java.util.List.of("Select Unit", "Sq. Inch", "Piece", "Sheet", "Meter"));

@@ -106,6 +106,9 @@
                                         <Button fx:id="addJobSubBtn" onAction="#loadAddJob" styleClass="submenu-btn" text="New Print Job">
                                             <graphic><Region styleClass="sidebar-icon, icon-add" style="-fx-background-color: #9CA3AF; -fx-min-width: 12; -fx-min-height: 12;"/></graphic>
                                         </Button>
+                                        <Button fx:id="jobCardsSubBtn" onAction="#loadViewJobCards" styleClass="submenu-btn" text="Job Cards">
+                                            <graphic><Region styleClass="sidebar-icon, icon-dot"/></graphic>
+                                        </Button>
                                     </VBox>
                                 </VBox>
 

@@ -738,6 +738,7 @@ public class RecordPaymentController implements Initializable {
             }
         }
         final String finalRemarks = remarks;
+        final boolean isEditing = (currentEditingPaymentUuid != null && !currentEditingPaymentUuid.isBlank());
 
         try {
             AtomicDB.runVoid(con -> {
@@ -784,7 +785,6 @@ public class RecordPaymentController implements Initializable {
                     mode = "Cash";
 
                 String paymentUuid;
-                boolean isEditing = (currentEditingPaymentUuid != null && !currentEditingPaymentUuid.isBlank());
                 if (isEditing) {
                     paymentUuid = currentEditingPaymentUuid;
                     
@@ -815,8 +815,9 @@ public class RecordPaymentController implements Initializable {
                         }
                     }
 
-                    // Delete old allocations
-                    try (PreparedStatement ps = con.prepareStatement("DELETE FROM payment_allocations WHERE payment_uuid = ?")) {
+                    // Soft-delete old allocations so deletion syncs to Supabase (prevents pull from re-creating & triggering DOUBLE_SPEND_REJECTION)
+                    try (PreparedStatement ps = con.prepareStatement(
+                            "UPDATE payment_allocations SET is_deleted = 1, sync_status = 'PENDING', updated_at = datetime('now') WHERE payment_uuid = ? AND COALESCE(is_deleted, 0) = 0")) {
                         ps.setString(1, paymentUuid);
                         ps.executeUpdate();
                     }
@@ -924,30 +925,27 @@ public class RecordPaymentController implements Initializable {
 
                 // 3) Payment details
                 savePaymentDetails(con, createdOrUpdatedUuid, mode, finalRemarks);
-
-                if (isEditing) {
-                    currentEditingPaymentUuid = null;
-                    if (savePaymentBtn != null) {
-                        savePaymentBtn.setText("Add payment");
-                    }
-                    Alert alert = new Alert(Alert.AlertType.INFORMATION, "Payment updated successfully!", ButtonType.OK);
-                    alert.setHeaderText("Payment Updated");
-                    alert.showAndWait();
-                    onReset(false);
-                } else {
-                    ButtonType editOpt = new ButtonType("Edit Payment ✏️", ButtonBar.ButtonData.LEFT);
-                    ButtonType okOpt = new ButtonType("OK", ButtonBar.ButtonData.OK_DONE);
-                    Alert alert = new Alert(Alert.AlertType.INFORMATION, "Payment recorded successfully!", editOpt, okOpt);
-                    alert.setHeaderText("Success");
-                    Optional<ButtonType> result = alert.showAndWait();
-                    if (result.isPresent() && result.get() == editOpt) {
-                        String pUuid = createdOrUpdatedUuid;
-                        javafx.application.Platform.runLater(() -> loadPaymentForEditing(pUuid));
-                    } else {
-                        onReset(false);
-                    }
-                }
             });
+
+            service.sync.UniversalSyncEngine.scheduleSyncAsync();
+
+            if (isEditing) {
+                currentEditingPaymentUuid = null;
+                if (savePaymentBtn != null) {
+                    savePaymentBtn.setText("Add payment");
+                }
+                try {
+                    utils.Toast.show((javafx.stage.Stage) savePaymentBtn.getScene().getWindow(), "Payment updated successfully!");
+                } catch (Exception ignored) {}
+            } else {
+                try {
+                    utils.Toast.show((javafx.stage.Stage) savePaymentBtn.getScene().getWindow(), "Payment recorded successfully!");
+                } catch (Exception ignored) {}
+            }
+            onReset(false);
+            if (invoiceTable != null) {
+                invoiceTable.refresh();
+            }
 
         } catch (Exception e) {
             e.printStackTrace();

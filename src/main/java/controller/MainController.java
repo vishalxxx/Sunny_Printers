@@ -496,6 +496,8 @@ public class MainController implements Initializable {
 	@FXML
 	private Button viewJobsSubBtn;
 	@FXML
+	private Button jobCardsSubBtn;
+	@FXML
 	private Button genInvoiceSubBtn;
 	@FXML
 	private Button genGstInvoiceSubBtn;
@@ -1930,6 +1932,8 @@ public class MainController implements Initializable {
 		return switch (fxmlPath) {
 			case "/fxml/add_job.fxml" -> "Add New Job";
 			case "/fxml/view_job.fxml" -> "Job Management";
+			case "/fxml/view_job_cards.fxml" -> "Job Cards";
+			case "/fxml/job_card.fxml" -> "Job Card";
 			case "/fxml/view_client.fxml" -> "Client Table";
 			case "/fxml/client_edit_selection.fxml" -> "Edit Client";
 			case "/fxml/generate_invoice.fxml" -> "Generate Invoice";
@@ -2177,6 +2181,24 @@ public class MainController implements Initializable {
 		} else if ("/fxml/edit_job.fxml".equals(fxmlPath)) {
 			utils.NavigationManager.NavState cur = utils.NavigationManager.getInstance().getCurrentState();
 			String header = "Edit Job";
+			if (cur != null && cur.getTitle() != null && !cur.getTitle().isBlank()) {
+				header = cur.getTitle();
+			}
+			centerHeaderTitle.setText(header);
+			centerHeaderTitle.setVisible(true);
+			centerHeaderTitle.setManaged(true);
+		} else if ("/fxml/view_job_cards.fxml".equals(fxmlPath)) {
+			utils.NavigationManager.NavState cur = utils.NavigationManager.getInstance().getCurrentState();
+			String header = "Job Cards";
+			if (cur != null && cur.getTitle() != null && !cur.getTitle().isBlank()) {
+				header = cur.getTitle();
+			}
+			centerHeaderTitle.setText(header);
+			centerHeaderTitle.setVisible(true);
+			centerHeaderTitle.setManaged(true);
+		} else if ("/fxml/job_card.fxml".equals(fxmlPath)) {
+			utils.NavigationManager.NavState cur = utils.NavigationManager.getInstance().getCurrentState();
+			String header = "Job Card";
 			if (cur != null && cur.getTitle() != null && !cur.getTitle().isBlank()) {
 				header = cur.getTitle();
 			}
@@ -2534,6 +2556,15 @@ public class MainController implements Initializable {
 	@FXML
 	public void loadViewJob() {
 		loadViewJobFiltered(null);
+	}
+
+	@FXML
+	public void loadViewJobCards() {
+		highlightActiveMenu(jobsBtn);
+		highlightSubmenu(jobCardsSubBtn);
+		loadCenterScreen("/fxml/view_job_cards.fxml",
+				"Loading Job Cards...",
+				"Please wait");
 	}
 
 	/**

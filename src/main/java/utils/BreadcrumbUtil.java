@@ -35,6 +35,8 @@ public final class BreadcrumbUtil {
 		m.put("/fxml/add_job.fxml", new SidebarEntry("Jobs", "New Print Job"));
 		m.put("/fxml/view_job.fxml", new SidebarEntry("Jobs", "View All Jobs"));
 		m.put("/fxml/edit_job.fxml", new SidebarEntry("Jobs", "Edit Job"));
+		m.put("/fxml/view_job_cards.fxml", new SidebarEntry("Jobs", "Job Cards"));
+		m.put("/fxml/job_card.fxml", new SidebarEntry("Jobs", "Job Card"));
 		// Invoices (sidebar parent label "Invoices")
 		m.put("/fxml/generate_invoice.fxml", new SidebarEntry("Invoices", "Generate Invoice"));
 		m.put("/fxml/genrate_gst_invoice.fxml", new SidebarEntry("Invoices", "Generate GST Invoice"));

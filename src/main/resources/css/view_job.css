@@ -341,6 +341,7 @@
 }
 .row-btn-blue:hover   { -fx-background-color: #E6F7FF; -fx-border-color: #1890FF; }
 .row-btn-orange:hover { -fx-background-color: #FFF1E6; -fx-border-color: #FA8C16; }
+.row-btn-teal:hover   { -fx-background-color: #E6FFFB; -fx-border-color: #00897B; }
 .row-btn-gray:hover   { -fx-background-color: #F5F5F5; -fx-border-color: #8B7E74; }
 .row-btn-red:hover    { -fx-background-color: #FFF1F0; -fx-border-color: #F5222D; }
 

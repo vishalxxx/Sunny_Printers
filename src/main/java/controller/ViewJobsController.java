@@ -1183,6 +1183,12 @@ public class ViewJobsController {
                 eBtn.setOnAction(e -> openEditJobScreen(job));
                 eBtn.setTooltip(new Tooltip("Edit Job"));
 
+                // ── JOB CARD button ──────────────────────────────────────────
+                Button jcBtn = new Button(); jcBtn.getStyleClass().addAll("row-action-btn", "row-btn-teal");
+                jcBtn.setGraphic(createIcon("M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zM16 18H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z", "#00897B"));
+                jcBtn.setOnAction(e -> openJobCardScreen(job));
+                jcBtn.setTooltip(new Tooltip("Job Card"));
+
                 Button mailBtn = new Button(); mailBtn.getStyleClass().addAll("row-action-btn", "row-btn-purple");
                 mailBtn.setGraphic(createIcon("M2 21l21-9L2 3v7l15 2-15 2z", "#722ED1"));
                 mailBtn.setOnAction(e -> handleSendMailPopup(job));
@@ -1215,6 +1221,8 @@ public class ViewJobsController {
                 if (canEdit) {
                     root.getChildren().add(eBtn);
                 }
+                // Job Card button is always available (view/edit/print)
+                root.getChildren().add(jcBtn);
                 root.getChildren().add(mailBtn);
                 boolean canCancel = !isCancelled && !isLockedInvoice && !isInvoiced;
                 if (canCancel) {
@@ -2195,10 +2203,21 @@ public class ViewJobsController {
             table.setPlaceholder(new Label("No line items for this job."));
         }
 
-        // Grand Total Section
+        // Grand Total + Job Card Action Section
         HBox totalBox = new HBox(12);
-        totalBox.setAlignment(Pos.CENTER_RIGHT);
+        totalBox.setAlignment(Pos.CENTER_LEFT);
         totalBox.setPadding(new Insets(10, 0, 0, 0));
+
+        final Job selectedJobForCard = job;
+        Button openJobCardBtn = new Button("Job Card");
+        openJobCardBtn.setStyle("-fx-background-color: #00897B; -fx-text-fill: white; -fx-font-weight: 700; -fx-background-radius: 6; -fx-padding: 8 16; -fx-cursor: hand;");
+        openJobCardBtn.setOnAction(ev -> {
+            stage.close();
+            openJobCardScreen(selectedJobForCard);
+        });
+
+        Region totalSpacer = new Region();
+        HBox.setHgrow(totalSpacer, Priority.ALWAYS);
         
         Label totalLbl = new Label("Grand Total:");
         totalLbl.setStyle("-fx-text-fill: #8B7E74; -fx-font-weight: 700; -fx-font-size: 14px;");
@@ -2206,7 +2225,7 @@ public class ViewJobsController {
         Label totalVal = new Label("₹ " + String.format("%.2f", items.stream().mapToDouble(model.JobItem::getAmount).sum()));
         totalVal.setStyle("-fx-text-fill: #CD7B4E; -fx-font-weight: 800; -fx-font-size: 24px; -fx-font-family: 'Manrope';");
         
-        totalBox.getChildren().addAll(totalLbl, totalVal);
+        totalBox.getChildren().addAll(openJobCardBtn, totalSpacer, totalLbl, totalVal);
 
         root.getChildren().addAll(header, table, totalBox);
 
@@ -2492,6 +2511,38 @@ public class ViewJobsController {
         } catch (Exception ex) {
             ex.printStackTrace();
             toast("View load failed: " + ex.getMessage() + " ❌");
+        }
+    }
+
+    private void openJobCardScreen(Job job) {
+        if (job == null || !job.hasUuid()) {
+            toast("Cannot open Job Card: invalid job ❌");
+            return;
+        }
+        try {
+            Job fresh = jobService.getJobByUuid(job.getUuid());
+            Job targetJob = fresh != null ? fresh : job;
+            String clientName = clientNameMap.getOrDefault(targetJob.getClientId(),
+                    targetJob.getClientBusinessName() != null ? targetJob.getClientBusinessName() : "Unknown Client");
+
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/job_card.fxml"));
+            Parent view = loader.load();
+
+            JobCardController controller = loader.getController();
+            if (controller == null) {
+                toast("Failed to load Job Card Controller ❌");
+                return;
+            }
+
+            controller.openForJob(targetJob, clientName);
+
+            utils.NavigationManager.getInstance().push("/fxml/job_card.fxml", "Job Card", "Job Card: " + targetJob.getJobNo(), "jobsSidebar");
+            utils.NavigationManager.getInstance().updateCurrentState(view, controller);
+
+            MainController.getInstance().setCenterView(view);
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            toast("Job Card load failed: " + ex.getMessage() + " ❌");
         }
     }
 

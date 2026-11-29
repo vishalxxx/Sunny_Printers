@@ -19,6 +19,7 @@ public class BindingTabController {
     @FXML private TableView<Binding> bindingTable;
     @FXML private TableColumn<Binding, String> processCol;
     @FXML private TableColumn<Binding, Integer> qtyCol;
+    @FXML private TableColumn<Binding, String> unitsCol;
     @FXML private TableColumn<Binding, Double> rateCol;
     @FXML private TableColumn<Binding, Double> amountCol;
     @FXML private TableColumn<Binding, String> notesCol;
@@ -28,6 +29,8 @@ public class BindingTabController {
 
     @FXML private ComboBox<String> processField;
     @FXML private TextField qtyField;
+    @FXML private ComboBox<String> unitsField;
+    @FXML private TextField customUnitsField;
     @FXML private TextField rateField;
     @FXML private TextArea notesField;
     @FXML private TextField amountField;
@@ -51,6 +54,7 @@ public class BindingTabController {
 
         processCol.setCellValueFactory(new PropertyValueFactory<>("process"));
         qtyCol.setCellValueFactory(new PropertyValueFactory<>("qty"));
+        if (unitsCol != null) unitsCol.setCellValueFactory(new PropertyValueFactory<>("units"));
         rateCol.setCellValueFactory(new PropertyValueFactory<>("rate"));
         amountCol.setCellValueFactory(new PropertyValueFactory<>("amount"));
         notesCol.setCellValueFactory(new PropertyValueFactory<>("notes"));
@@ -63,6 +67,21 @@ public class BindingTabController {
             "Spiral", "Wire-O", "Thermal Binding", "Pad Binding",
             "Folding", "Creasing", "Punching", "Die Cutting"
         );
+
+        if (unitsField != null) {
+            unitsField.getItems().setAll(
+                "Books", "Copies", "Pads", "Sets", "Sheets", "Pieces",
+                "Packets", "Bundles", "Pages", "Forms", "Custom"
+            );
+            unitsField.valueProperty().addListener((obs, o, n) -> {
+                boolean isCustom = "Custom".equalsIgnoreCase(n);
+                if (customUnitsField != null) {
+                    customUnitsField.setVisible(isCustom);
+                    customUnitsField.setManaged(isCustom);
+                    if (!isCustom) customUnitsField.clear();
+                }
+            });
+        }
 
         /* ===== selection → editor ===== */
         bindingTable.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> {
@@ -206,6 +225,7 @@ public class BindingTabController {
             Binding b = new Binding();
             b.setProcess(processField.getValue());
             b.setQty(parseInt(qtyField.getText()));
+            b.setUnits(resolveUnitSelection());
             b.setRate(parseDouble(rateField.getText()));
             b.setNotes(notesField.getText());
             b.setAmount(parseDouble(amountField.getText()));
@@ -215,6 +235,7 @@ public class BindingTabController {
         else {
             selectedItem.setProcess(processField.getValue());
             selectedItem.setQty(parseInt(qtyField.getText()));
+            selectedItem.setUnits(resolveUnitSelection());
             selectedItem.setRate(parseDouble(rateField.getText()));
             selectedItem.setNotes(notesField.getText());
             selectedItem.setAmount(parseDouble(amountField.getText()));
@@ -248,6 +269,24 @@ public class BindingTabController {
         originalSnapshot = b.copy();
         processField.setValue(b.getProcess());
         qtyField.setText(String.valueOf(b.getQty()));
+        if (unitsField != null) {
+            String u = b.getUnits();
+            if (u != null && !u.isBlank() && !unitsField.getItems().contains(u)) {
+                unitsField.setValue("Custom");
+                if (customUnitsField != null) {
+                    customUnitsField.setText(u);
+                    customUnitsField.setVisible(true);
+                    customUnitsField.setManaged(true);
+                }
+            } else {
+                unitsField.setValue(u);
+                if (customUnitsField != null) {
+                    customUnitsField.clear();
+                    customUnitsField.setVisible(false);
+                    customUnitsField.setManaged(false);
+                }
+            }
+        }
         rateField.setText(String.valueOf(b.getRate()));
         notesField.setText(b.getNotes());
         amountField.setText(String.valueOf(b.getAmount()));
@@ -268,6 +307,12 @@ public class BindingTabController {
         originalSnapshot = null;
         processField.setValue(null);
         qtyField.clear();
+        if (unitsField != null) unitsField.setValue(null);
+        if (customUnitsField != null) {
+            customUnitsField.clear();
+            customUnitsField.setVisible(false);
+            customUnitsField.setManaged(false);
+        }
         rateField.clear();
         notesField.clear();
         amountField.clear();
@@ -276,6 +321,15 @@ public class BindingTabController {
 
     private boolean equals(Object a, Object b) {
         return a == null ? b == null : a.equals(b);
+    }
+
+    private String resolveUnitSelection() {
+        if (unitsField == null) return null;
+        String sel = unitsField.getValue();
+        if ("Custom".equalsIgnoreCase(sel) && customUnitsField != null) {
+            return customUnitsField.getText() != null ? customUnitsField.getText().trim() : "";
+        }
+        return sel;
     }
 
     private int parseInt(String v) {

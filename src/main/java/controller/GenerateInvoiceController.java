@@ -558,27 +558,39 @@ public class GenerateInvoiceController {
         Platform.runLater(this::refreshInvoiceLastRowStyles);
     }
 
+    private javafx.beans.binding.IntegerBinding jobsTableSizeBinding;
+    private javafx.beans.binding.DoubleBinding jobsTableHeightBinding;
+
     private void bindJobsTableDynamicHeight() {
         if (jobsTable == null) {
             return;
         }
+        jobsTable.minHeightProperty().unbind();
         jobsTable.prefHeightProperty().unbind();
         jobsTable.maxHeightProperty().unbind();
-        final double headerHeight = 46;
+
         final double emptyBodyMin = 268;
-        var tableHeight = Bindings.createDoubleBinding(
+        jobsTableSizeBinding = Bindings.size(jobsTable.getItems());
+        jobsTableHeightBinding = Bindings.createDoubleBinding(
                 () -> {
-                    int n = jobsTable.getItems().size();
-                    double body = n * jobsTable.getFixedCellSize();
+                    int n = jobsTableSizeBinding.get();
+                    double headerHeight = 52;
+                    javafx.scene.Node headerNode = jobsTable.lookup(".column-header-background");
+                    if (headerNode != null && headerNode.getBoundsInParent().getHeight() > 10) {
+                        headerHeight = headerNode.getBoundsInParent().getHeight();
+                    }
+                    double rowH = jobsTable.getFixedCellSize() > 0 ? jobsTable.getFixedCellSize() : 72;
+                    double body = n * rowH;
                     if (n == 0) {
                         body = Math.max(body, emptyBodyMin);
                     }
-                    return body + headerHeight + 1;
+                    return body + headerHeight + 8;
                 },
-                Bindings.size(jobsTable.getItems()));
-        jobsTable.prefHeightProperty().bind(tableHeight);
-        jobsTable.maxHeightProperty().bind(tableHeight);
-        jobsTable.setMinHeight(headerHeight + 1);
+                jobsTableSizeBinding);
+
+        jobsTable.minHeightProperty().bind(jobsTableHeightBinding);
+        jobsTable.prefHeightProperty().bind(jobsTableHeightBinding);
+        jobsTable.maxHeightProperty().bind(jobsTableHeightBinding);
     }
 
     private static void styleInvoiceJobRow(TableRow<JobItem> row) {

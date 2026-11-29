@@ -23,8 +23,9 @@
              maxWidth="100"/>
 
                         <TableColumn fx:id="processCol" text="Process" prefWidth="100"/>
-                        <TableColumn fx:id="qtyCol" text="Qty" prefWidth="80"/>
-                        <TableColumn fx:id="rateCol" text="Rate" prefWidth="90"/>
+                        <TableColumn fx:id="qtyCol" text="Qty" prefWidth="70"/>
+                        <TableColumn fx:id="unitsCol" text="Unit" prefWidth="80"/>
+                        <TableColumn fx:id="rateCol" text="Rate" prefWidth="80"/>
                         <TableColumn fx:id="notesCol" text="Notes" prefWidth="140"/>
                         <TableColumn fx:id="amountCol" text="Amount" prefWidth="120"/>
                     </columns>
@@ -68,6 +69,13 @@
                                 <VBox spacing="6" prefWidth="70">
                                     <Label text="Quantity"/>
                                     <TextField fx:id="qtyField"/>
+                                </VBox>
+
+                                <VBox spacing="6" prefWidth="120">
+                                    <Label text="Unit"/>
+                                    <ComboBox fx:id="unitsField" promptText="Select Unit"/>
+                                    <TextField fx:id="customUnitsField" promptText="Custom unit"
+                                               visible="false" managed="false"/>
                                 </VBox>
 
                                 <VBox spacing="6" prefWidth="50">

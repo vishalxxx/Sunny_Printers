@@ -20,7 +20,8 @@
                  <TableColumn fx:id="statusCol"  text="Status" prefWidth="110"/>
 
                 <TableColumn fx:id="qtyCol" text="Qty" prefWidth="80"/>
-                <TableColumn fx:id="unitsCol" text="Units" prefWidth="110"/>
+                <TableColumn fx:id="unitsCol" text="Units" prefWidth="90"/>
+                <TableColumn fx:id="sizeCol" text="Size" prefWidth="90"/>
                 <TableColumn fx:id="setsCol" text="Sets"/>
                 <TableColumn fx:id="colorCol" text="Color"/>
                 <TableColumn fx:id="sideCol" text="Side"/>
@@ -68,6 +69,13 @@
                     <VBox spacing="6">
                         <Label text="Units"/>
                         <ComboBox fx:id="unitsField"/>
+                    </VBox>
+
+                    <VBox spacing="6">
+                        <Label text="Printing Size"/>
+                        <ComboBox fx:id="sizeField"/>
+                        <TextField fx:id="customSizeField" promptText="Enter custom size"
+                                   visible="false" managed="false"/>
                     </VBox>
 
                     <VBox spacing="6">
